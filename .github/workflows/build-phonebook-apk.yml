@@ -20,6 +20,16 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Setup Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Install dependencies and sync Capacitor
         run: |
           npm install
@@ -33,8 +43,12 @@ jobs:
       - name: Build Debug APK
         run: |
           cd android
-          chmod +x gradlew || true
-          gradle assembleDebug --no-daemon --stacktrace
+          chmod +x gradlew
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon --stacktrace && break
+            echo "Gradle attempt $i failed, retrying..."
+            sleep 10
+          done
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
