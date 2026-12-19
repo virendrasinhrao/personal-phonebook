@@ -1,0 +1,252 @@
+name: Build PhoneBook APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Android SDK Packages
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install Capacitor & Init Android if missing
+        run: |
+          npm install
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap copy android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew || true
+          gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-phonebook-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+EOFcp ~/phonebook/index.html www/index.html
+
+mkdir -p ~/personal-phonebook/www
+cat << 'EOF' > ~/personal-phonebook/www/index.html
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phone Book - Groups & Google Connect</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 14px; background: #f4f6f8; color: #111; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    input, select, textarea, button { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
+    textarea { grid-column: 1 / -1; min-height: 64px; }
+    button { background: #0f766e; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #334155; }
+    button.chip { width: auto; padding: 7px 12px; background: #e2e8f0; color: #0f172a; font-size: 13px; }
+    button.chip.active { background: #0f766e; color: #fff; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #e2e8f0; }
+    .actions a { display: inline-block; margin-right: 8px; margin-top: 8px; padding: 7px 12px; border-radius: 8px; text-decoration: none; font-size: 13px; background: #e0f2fe; color: #0369a1; font-weight: 600; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #ecfeff; color: #0f766e; font-weight: 600; }
+    .muted { color: #64748b; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h3 style="margin:0 0 8px;">Phone Book (Google Connect Ready)</h3>
+    <div class="row" style="gap:8px; margin-bottom:8px;">
+      <input id="googleToken" type="password" placeholder="Google OAuth Access Token (optional for live sync)" />
+      <button class="secondary" style="width:auto;" onclick="syncToGoogle()">Sync Google</button>
+      <button class="secondary" style="width:auto;" onclick="exportCsv()">CSV</button>
+    </div>
+    <div id="syncStatus" class="muted">Local saved mode active.</div>
+  </div>
+
+  <form class="card" id="contactForm">
+    <div class="grid">
+      <input id="firstName" placeholder="First Name *" required />
+      <input id="middleName" placeholder="Middle Name" />
+      <input id="phone" placeholder="Phone No. (10 digits) *" required />
+      <input id="altPhone" placeholder="Alt. Number" />
+      <input id="email" type="email" placeholder="Email" />
+      <select id="groupName">
+        <option value="Family">Family</option>
+        <option value="Friend">Friend</option>
+        <option value="Business">Business</option>
+        <option value="Relative">Relative</option>
+      </select>
+      <select id="locationLabel" style="grid-column: 1 / -1;">
+        <option value="Home">Location Label: Home</option>
+        <option value="Service Area">Location Label: Service Area</option>
+        <option value="Farm / Vetla">Location Label: Farm / Vetla</option>
+        <option value="Dealer">Location Label: Dealer</option>
+        <option value="Office">Location Label: Office</option>
+      </select>
+      <textarea id="address" placeholder="Address"></textarea>
+      <input id="photoInput" type="file" accept="image/*" style="grid-column: 1 / -1;" />
+      <button type="submit" style="grid-column: 1 / -1;">Save Contact</button>
+    </div>
+  </form>
+
+  <input id="search" placeholder="Search name, phone, group, location..." style="margin-bottom:10px;" oninput="render()" />
+
+  <div class="chips" id="groupChips">
+    <button type="button" class="chip active" data-group="All" onclick="setGroup('All')">All</button>
+    <button type="button" class="chip" data-group="Family" onclick="setGroup('Family')">Family</button>
+    <button type="button" class="chip" data-group="Friend" onclick="setGroup('Friend')">Friend</button>
+    <button type="button" class="chip" data-group="Business" onclick="setGroup('Business')">Business</button>
+    <button type="button" class="chip" data-group="Relative" onclick="setGroup('Relative')">Relative</button>
+  </div>
+
+  <div id="list"></div>
+
+  <script>
+    const KEY = "personal_phonebook_v2";
+    let photoData = "";
+    let activeGroup = "All";
+    let contacts = JSON.parse(localStorage.getItem(KEY) || "[]");
+
+    const normPhone = (v) => (v || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "").slice(-10);
+
+    document.getElementById("photoInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { photoData = r.result; };
+      r.readAsDataURL(file);
+    });
+
+    document.getElementById("contactForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const phone = normPhone(document.getElementById("phone").value);
+      if (phone.length !== 10) return alert("10-digit mobile number નાખો");
+
+      const item = {
+        id: Date.now(),
+        firstName: firstName.value.trim(),
+        middleName: middleName.value.trim(),
+        phone,
+        altPhone: normPhone(altPhone.value),
+        email: email.value.trim(),
+        groupName: groupName.value,
+        locationLabel: locationLabel.value.replace(/^Location Label:\s*/, ""),
+        address: address.value.trim(),
+        photo: photoData
+      };
+      contacts.unshift(item);
+      localStorage.setItem(KEY, JSON.stringify(contacts));
+      e.target.reset();
+      photoData = "";
+      render();
+    });
+
+    function setGroup(grp) {
+      activeGroup = grp;
+      document.querySelectorAll("#groupChips .chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.group === grp);
+      });
+      render();
+    }
+
+    function render() {
+      const q = (search.value || "").toLowerCase();
+      const filtered = contacts.filter(c => {
+        const matchGroup = activeGroup === "All" || c.groupName === activeGroup;
+        const matchText = `${c.firstName} ${c.middleName} ${c.phone} ${c.altPhone} ${c.groupName} ${c.locationLabel} ${c.address}`
+          .toLowerCase().includes(q);
+        return matchGroup && matchText;
+      });
+
+      list.innerHTML = filtered.map(c => `
+        <div class="card">
+          <div class="row">
+            <img class="avatar" src="${c.photo || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22/>'}" />
+            <div>
+              <strong>${c.firstName} ${c.middleName}</strong>
+              <span class="badge">${c.groupName}</span>
+              <span class="muted">• ${c.locationLabel}</span><br/>
+              <div>📞 ${c.phone}${c.altPhone ? ` / Alt: ${c.altPhone}` : ""}</div>
+              ${c.email ? `<div class="muted">✉️ ${c.email}</div>` : ""}
+              ${c.address ? `<div class="muted">📍 ${c.address}</div>` : ""}
+            </div>
+          </div>
+          <div class="actions">
+            <a href="tel:${c.phone}">Direct Call</a>
+            ${c.altPhone ? `<a href="tel:${c.altPhone}">Alt Call</a>` : ""}
+            <a href="https://wa.me/91${c.phone}" target="_blank">WhatsApp</a>
+            ${c.address ? `<a href="https://maps.google.com/?q=${encodeURIComponent(c.address)}" target="_blank">Map</a>` : ""}
+          </div>
+        </div>
+      `).join("") || `<div class="card muted">આ group માં કોઈ contact નથી.</div>`;
+    }
+
+    function exportCsv() {
+      const rows = [["FirstName","MiddleName","Phone","AltPhone","Email","Group","LocationLabel","Address"]];
+      contacts.forEach(c => rows.push([
+        c.firstName, c.middleName, c.phone, c.altPhone, c.email, c.groupName, c.locationLabel, c.address
+      ]));
+      const csv = rows.map(r => r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "phonebook-groups.csv";
+      a.click();
+    }
+
+    async function syncToGoogle() {
+      const token = googleToken.value.trim();
+      if (!token) return alert("Google OAuth Access Token નાખો (અથવા Apps Script sync વાપરો)");
+      syncStatus.textContent = "Syncing...";
+      let ok = 0;
+      for (const c of contacts) {
+        const res = await fetch("https://people.googleapis.com/v1/people:createContact", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            names: [{ givenName: c.firstName, middleName: c.middleName }],
+            phoneNumbers: [
+              { value: `+91${c.phone}`, type: "mobile" },
+              ...(c.altPhone ? [{ value: `+91${c.altPhone}`, type: "other" }] : [])
+            ],
+            emailAddresses: c.email ? [{ value: c.email }] : [],
+            addresses: c.address ? [{ formattedValue: c.address, type: c.locationLabel }] : [],
+            biographies: [{ value: `Group: ${c.groupName}` }]
+          })
+        });
+        if (res.ok) ok++;
+      }
+      syncStatus.textContent = `Synced ${ok}/${contacts.length} contacts to Google Contacts.`;
+    }
+
+    render();
+  </script>
+</body>
+</html>
