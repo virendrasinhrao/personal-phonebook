@@ -82,7 +82,7 @@ nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee
 
 <section id="v-edit" class="view"><div class="card"><h3>Edit Contact</h3>
   <input type="hidden" id="eId"/>
-  <div class="field"><label>Photo</label><input type="file" id="ePhotoFile" accept="image/*" onchange="handlePhoto(this,'ePhotoData','ePhotoPrev')"/><div style="margin-top:8px;display:flex;align-items:center;gap:10px"><img id="ePhotoPrev" class="avatar" style="display:none"/><button type="button" class="ghost" onclick="clearPhoto('ePhotoData','ePhotoFile','ePhotoPrev')">Remove Photo</button></div><input type="hidden" id="ePhotoData"/></div>
+  <div class="field"><label>Photo</label><input type="file" id="ePhotoFile" accept="image/*" onchange="handlePhoto(this,'ePhotoData','ePhotoPrev')"/><div style="margin-top:8px;display:flex;align-items:center;gap:10px"><img id="ePhotoPrev" class="avatar" style="display:none"/><button type="button" class="ghost" onclick="clearPhoto('ePhotoData','ePhotoFile','ePhotoPrev');ePhotoPrev.removeAttribute('src')">Remove Photo</button></div><input type="hidden" id="ePhotoData"/></div>
   <div class="field"><label>Name</label><input id="eName"/></div>
   <div class="field"><label>Phone (10-digit)</label><input id="ePhone" inputmode="tel"/></div>
   <div class="field"><label>Alt. Number</label><input id="eAlt" inputmode="tel"/></div>
@@ -190,7 +190,7 @@ function openE(id){
   eId.value=x.id;eName.value=x.n||'';ePhone.value=x.p||'';eAlt.value=x.alt||'';eEmail.value=x.email||'';eGroup.value=mapGroup(x.g);eAddress.value=x.addr||'';eLocation.value=x.loc||'';
   ePhotoData.value=x.photo||'';const f=document.getElementById('ePhotoFile');if(f)f.value='';
   const prev=document.getElementById('ePhotoPrev');
-  if(x.photo){prev.src=x.photo;prev.style.display='block'}else{prev.src='';prev.style.display='none'}
+  if(prev){if(x.photo){prev.src=x.photo;prev.style.display='block';prev.style.border='2px solid #10b981'}else{prev.removeAttribute('src');prev.style.display='none'}}
   go('edit');
 }
 function updC(){
