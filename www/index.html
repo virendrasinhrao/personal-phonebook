@@ -41,13 +41,13 @@ nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee
     <div class="field"><label>Email</label><input id="gEmail"/></div>
     <div class="field"><label>Webhook URL (/exec)</label><input id="gUrl"/></div>
     <button class="primary" onclick="saveG()">Save</button>
-    <button onclick="syncG()">Push Sync</button>
+    <button onclick="syncG()">Upload</button>
     <button id="stopBtn" class="warn" style="display:none" onclick="stopSync()">Stop</button>
-    <button onclick="pullG()">Pull (Overwrite)</button>
+    <button onclick="pullG()">Download</button>
     <button class="ghost" onclick="go('list')">Back</button>
     <p id="gMsg" class="meta"></p>
-    <p id="lastSync" class="meta">Last synced: Never</p>
-    <p id="lastPull" class="meta">Last pulled: Never</p>
+    <p id="lastSync" class="meta">Last uploaded: Never</p>
+    <p id="lastPull" class="meta">Last downloaded: Never</p>
     <div style="margin-top:10px">
       <button id="retryBtn" class="danger" style="display:none" onclick="retryFailed()">Retry Failed</button>
       <button id="copyErrorsBtn" style="display:none" onclick="copyErrors()">Copy Errors</button>
@@ -104,8 +104,8 @@ function openE(id){const x=load().find(c=>c.id===id);if(!x)return go('list');eId
 function updC(){const p=norm(ePhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');const d=load();if(d.some(x=>x.p===p&&x.id!==eId.value))return alert('Duplicate');save(d.map(x=>x.id===eId.value?{...x,n:eName.value.trim()||p,p,g:mapGroup(eGroup.value)}:x));openD(eId.value)}
 function delC(id){save(load().filter(x=>x.id!==id));go('list')}
 
-function renderLastSync(){lastSync.textContent='Last synced: '+formatIstTime(localStorage.getItem(LKEY))}
-function renderLastPull(){lastPull.textContent='Last pulled: '+formatIstTime(localStorage.getItem(LPKEY))}
+function renderLastSync(){lastSync.textContent='Last uploaded: '+formatIstTime(localStorage.getItem(LKEY))}
+function renderLastPull(){lastPull.textContent='Last downloaded: '+formatIstTime(localStorage.getItem(LPKEY))}
 function setSyncButtons(r){syncRunning=r;stopBtn.style.display=r?'inline-block':'none'}
 function stopSync(){if(syncRunning){syncCancel=true;gMsg.textContent='Stopping after current batch...'}}
 
@@ -147,14 +147,14 @@ function saveG(){localStorage.setItem(GK,JSON.stringify({e:gEmail.value.trim(),u
 
 async function syncG(subset=null,isRetry=false){
   const g=JSON.parse(localStorage.getItem(GK)||'{}');if(!g.u)return alert('URL save કરો');
-  const src=Array.isArray(subset)?subset:load();if(!src.length){gMsg.textContent='No contacts to sync';return}
+  const src=Array.isArray(subset)?subset:load();if(!src.length){gMsg.textContent='No contacts in app to upload';return}
   const totalBatches=Math.ceil(src.length/BATCH_SIZE);let totalSaved=0,stopped=false;const allFailed=[];
   syncCancel=false;setSyncButtons(true);
   try{
     for(let i=0;i<src.length;i+=BATCH_SIZE){
       if(syncCancel){stopped=true;src.slice(i).forEach(c=>allFailed.push({id:c.id,n:c.n,p:norm(c.p),g:mapGroup(c.g),reason:'Stopped by user'}));break}
       const batchNo=Math.floor(i/BATCH_SIZE)+1,chunk=src.slice(i,i+BATCH_SIZE);
-      gMsg.textContent=(isRetry?'Retrying ':'Pushing ')+`batch ${batchNo}/${totalBatches} (${chunk.length})...`;
+      gMsg.textContent=(isRetry?'Retrying ':'Uploading ')+`batch ${batchNo}/${totalBatches} (${chunk.length})...`;
       try{
         const r=await fetch(g.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({email:g.e,contacts:chunk})});
         const data=await r.json();totalSaved+=Number(data.saved||0);
@@ -176,20 +176,21 @@ async function retryFailed(){const list=loadFailed();if(list.length)await syncG(
 
 async function pullG(){
   const g=JSON.parse(localStorage.getItem(GK)||'{}');if(!g.u)return alert('URL save કરો');
-  gMsg.textContent='Pulling (overwrite existing)...';
+  gMsg.textContent='Downloading from Google Contacts...';
   try{
     const r=await fetch(g.u);const data=await r.json();
     if(!data.ok||!Array.isArray(data.contacts))throw new Error(data.error||'Invalid response');
-    const cur=load(),map=new Map(cur.map(x=>[norm(x.p),{...x}]));let updated=0;
+    const cur=load(),map=new Map(cur.map(x=>[norm(x.p),{...x}]));let updated=0,added=0;
     data.contacts.forEach(c=>{
-      const p=norm(c.p);if(!/^[6-9]\d{9}$/.test(p)||!map.has(p))return;
-      const ex=map.get(p),n=String(c.n||'').trim()||ex.n,grp=mapGroup(c.g);
-      if(ex.n!==n||ex.g!==grp){map.set(p,{...ex,n,g:grp});updated++}
+      const p=norm(c.p);if(!/^[6-9]\d{9}$/.test(p))return;
+      const n=String(c.n||'').trim()||p,grp=mapGroup(c.g);
+      if(map.has(p)){const ex=map.get(p);if(ex.n!==n||ex.g!==grp){map.set(p,{...ex,n,g:grp});updated++}}
+      else{map.set(p,{id:c.id||String(Date.now()+Math.random()),n,p,g:grp});added++}
     });
     save(Array.from(map.values()));render();
     localStorage.setItem(LPKEY,new Date().toISOString());renderLastPull();
-    gMsg.textContent=`Updated ${updated} existing contacts`;
-  }catch(e){gMsg.textContent='Pull failed: '+e.message}
+    gMsg.textContent=`Downloaded: Added ${added} | Updated ${updated} (Total ${map.size})`;
+  }catch(e){gMsg.textContent='Download failed: '+e.message}
 }
 render();
 </script></body></html>
