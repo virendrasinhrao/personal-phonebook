@@ -67,7 +67,7 @@ nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee
 </section>
 
 <section id="v-add" class="view"><div class="card"><h3>Add Contact</h3>
-  <div class="field"><label>Photo</label><input type="file" id="aPhotoFile" accept="image/*" onchange="handlePhoto(this,'aPhotoData','aPhotoPrev')"/><div style="margin-top:8px;display:flex;align-items:center;gap:10px"><img id="aPhotoPrev" class="avatar" style="display:none"/><button type="button" class="ghost" onclick="clearPhoto('aPhotoData','aPhotoFile','aPhotoPrev')">Remove Photo</button></div><input type="hidden" id="aPhotoData"/></div>
+  <div class="field"><label>Photo</label><input type="file" id="aPhotoFile" accept="image/*" onchange="handlePhoto(this,'aPhotoData','aPhotoPrev')"/><div style="margin-top:8px;display:flex;align-items:center;gap:10px"><img id="aPhotoPrev" class="avatar" alt="Preview" style="display:none"/><button type="button" class="ghost" onclick="clearPhoto('aPhotoData','aPhotoFile','aPhotoPrev')">Remove Photo</button></div><input type="hidden" id="aPhotoData"/></div>
   <div class="field"><label>Name</label><input id="aName"/></div>
   <div class="field"><label>Phone (10-digit)</label><input id="aPhone" inputmode="tel"/></div>
   <div class="field"><label>Alt. Number</label><input id="aAlt" inputmode="tel" placeholder="Optional"/></div>
@@ -83,3 +83,148 @@ nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee
 <section id="v-edit" class="view"><div class="card"><h3>Edit Contact</h3>
   <input type="hidden" id="eId"/>
   <div class="field"><label>Photo</label><input type="file" id="ePhotoFile" accept="image/*" onchange="handlePhoto(this,'ePhotoData','ePhotoPrev')"/><div style="margin-top:8px;display:flex;align-items:center;gap:10px"><img id="ePhotoPrev" class="avatar" alt="Preview" style="display:none"/><button type="button" class="ghost" onclick="clearPhoto('ePhotoData','ePhotoFile','ePhotoPrev')">Remove Photo</button></div><input type="hidden" id="ePhotoData"/></div>
+  <div class="field"><label>Name</label><input id="eName"/></div>
+  <div class="field"><label>Phone (10-digit)</label><input id="ePhone" inputmode="tel"/></div>
+  <div class="field"><label>Alt. Number</label><input id="eAlt" inputmode="tel"/></div>
+  <div class="field"><label>Email</label><input id="eEmail" type="email"/></div>
+  <div class="field"><label>Group</label><select id="eGroup"><option>Family</option><option>Service</option><option>Farm</option><option>Dealer</option><option>Other</option></select></div>
+  <div class="field"><label>Address</label><textarea id="eAddress"></textarea></div>
+  <div class="field"><label>Location (Lat,Lng / Map link)</label><div style="display:flex;gap:8px"><input id="eLocation"/><button type="button" class="ghost" onclick="captureGps('eLocation')">GPS</button></div></div>
+  <button class="primary" onclick="updC()">Update</button><button class="ghost" onclick="go('list')">Cancel</button>
+</div></section>
+
+<nav><button id="n-list" class="active" onclick="go('list')">Contacts</button><button id="n-google" onclick="go('google')">Google Connect</button></nav>
+
+<script>
+const K='pb_v3',GK='pb_g_v3',FKEY='pb_failed_v3',LKEY='pb_last_sync_v3',LPKEY='pb_last_pull_v3',BATCH_SIZE=50;
+const ALLOWED_GROUPS=['Family','Service','Farm','Dealer','Other'];
+const GROUP_ALIASES={family:'Family','કુટુંબ':'Family',service:'Service',repair:'Service','સર્વિસ':'Service',farm:'Farm',kheti:'Farm',bhagiya:'Farm','ખેતી':'Farm',dealer:'Dealer',vendor:'Dealer','ડીલર':'Dealer',other:'Other'};
+let syncRunning=false,syncCancel=false;
+
+const esc=s=>String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const mapGroup=raw=>{const k=String(raw||'').trim().toLowerCase();if(GROUP_ALIASES[k])return GROUP_ALIASES[k];const ex=ALLOWED_GROUPS.find(g=>g.toLowerCase()===k);return ex||'Other'};
+const norm=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
+const load=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch{return[]}};
+const save=d=>{try{localStorage.setItem(K,JSON.stringify(d))}catch{alert('Storage full — photo size ઓછી કરો')}}
+const loadFailed=()=>{try{return JSON.parse(localStorage.getItem(FKEY)||'[]')}catch{return[]}};
+const saveFailed=d=>localStorage.setItem(FKEY,JSON.stringify(d));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+const formatIstTime=iso=>{if(!iso)return'Never';const d=new Date(iso);if(isNaN(d.getTime()))return'Never';return d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+
+function initials(name){const parts=String(name||'').trim().split(/\s+/).filter(Boolean);return (parts[0]?.[0]||'')+(parts[1]?.[0]||'')||'?'}
+function avatarHtml(c,cls='avatar'){
+  if(c.photo&&/^data:image\//.test(c.photo))return `<img class="${cls}" src="${c.photo}" alt="${esc(c.n)}"/>`;
+  return `<div class="${cls}">${esc(initials(c.n||c.p).toUpperCase())}</div>`;
+}
+function clearPhoto(hid,fid,pid){document.getElementById(hid).value='';const f=document.getElementById(fid);if(f)f.value='';const img=document.getElementById(pid);if(img){img.removeAttribute('src');img.style.display='none'}}
+function handlePhoto(input,hid,pid){
+  const file=input.files&&input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=240,ratio=Math.min(1,max/Math.max(img.width||1,img.height||1));
+      const cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(img.width*ratio));
+      cv.height=Math.max(1,Math.round(img.height*ratio));
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      const dataUrl=cv.toDataURL('image/jpeg',0.72);
+      document.getElementById(hid).value=dataUrl;
+      const prev=document.getElementById(pid);if(prev){prev.src=dataUrl;prev.style.display='block'}
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function captureGps(targetId){
+  if(!navigator.geolocation)return alert('GPS unavailable');
+  navigator.geolocation.getCurrentPosition(
+    pos=>document.getElementById(targetId).value=`${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`,
+    err=>alert('GPS error: '+err.message),
+    {enableHighAccuracy:true,timeout:10000}
+  );
+}
+function mapUrl(loc){
+  const s=String(loc||'').trim();if(!s)return'';
+  if(/^https?:\/\//i.test(s))return s;
+  return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s);
+}
+
+function go(n){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById('v-'+n).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(n==='list'||n==='google')document.getElementById('n-'+n).classList.add('active');title.textContent=n==='google'?'Google Connect':n==='add'?'Add Contact':n==='edit'?'Edit Contact':n==='detail'?'Detail':'Contacts';if(n==='list')render();if(n==='google')loadG()}
+function openAdd(){clearPhoto('aPhotoData','aPhotoFile','aPhotoPrev');aName.value='';aPhone.value='';aAlt.value='';aEmail.value='';aGroup.value='Family';aAddress.value='';aLocation.value='';go('add')}
+function addC(){
+  const p=norm(aPhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');
+  const d=load();if(d.some(x=>x.p===p))return alert('Duplicate');
+  const altRaw=norm(aAlt.value);
+  const item={id:Date.now()+'',n:aName.value.trim()||p,p,alt:altRaw||aAlt.value.trim(),email:aEmail.value.trim(),g:mapGroup(aGroup.value),addr:aAddress.value.trim(),loc:aLocation.value.trim(),photo:aPhotoData.value||''};
+  d.push(item);save(d);openD(item.id);
+}
+function render(){
+  const q=(document.getElementById('q').value||'').toLowerCase();
+  const d=load().filter(x=>(x.n||'').toLowerCase().includes(q)||(x.p||'').includes(q)||(x.alt||'').toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(x.addr||'').toLowerCase().includes(q)||(x.g||'').toLowerCase().includes(q));
+  list.innerHTML=d.length?d.map(x=>`<div class="item" onclick="openD('${esc(x.id)}')"><div class="item-left">${avatarHtml(x,'avatar')}<div style="min-width:0"><b>${esc(x.n)}</b><div class="meta">${esc(x.p)}${x.alt?' · Alt: '+esc(x.alt):''}</div></div></div><span class="badge">${esc(mapGroup(x.g))}</span></div>`).join(''):'<p class="meta">No contacts</p>';
+}
+function openD(id){
+  const x=load().find(c=>c.id===id);if(!x)return go('list');
+  const locLink=mapUrl(x.loc);
+  detail.innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px">${avatarHtml(x,'avatar-lg')}<div><h3 style="margin:0">${esc(x.n)}</h3><span class="badge">${esc(mapGroup(x.g))}</span></div></div>
+    <div class="detail-row"><span class="detail-lbl">Phone:</span> <b>${esc(x.p)}</b></div>
+    <div class="detail-row"><span class="detail-lbl">Alt. Number:</span> ${esc(x.alt||'-')}</div>
+    <div class="detail-row"><span class="detail-lbl">Email:</span> ${x.email?`<a href="mailto:${esc(x.email)}" style="color:#6ee7b7">${esc(x.email)}</a>`:'-'}</div>
+    <div class="detail-row"><span class="detail-lbl">Address:</span> ${esc(x.addr||'-')}</div>
+    <div class="detail-row"><span class="detail-lbl">Location:</span> ${locLink?`<a target="_blank" href="${esc(locLink)}" style="color:#6ee7b7">${esc(x.loc)}</a>`:'-'}</div>
+    <div style="margin-top:12px">
+      <a href="tel:${esc(x.p)}"><button class="primary">Call</button></a>
+      ${x.alt?`<a href="tel:${esc(norm(x.alt)||x.alt)}"><button>Call Alt</button></a>`:''}
+      <a target="_blank" href="https://wa.me/91${esc(x.p)}"><button>WhatsApp</button></a>
+      <button onclick="shareC('${esc(x.id)}')">Share</button>
+      <button onclick="shareVcard('${esc(x.id)}')">Share VCF</button>
+      <button onclick="openE('${esc(x.id)}')">Edit</button>
+      <button class="danger" onclick="delC('${esc(x.id)}')">Delete</button>
+      <button class="ghost" onclick="go('list')">Back</button>
+    </div>`;
+  go('detail');
+}
+function openE(id){
+  const x=load().find(c=>c.id===id);if(!x)return go('list');
+  eId.value=x.id;eName.value=x.n||'';ePhone.value=x.p||'';eAlt.value=x.alt||'';eEmail.value=x.email||'';eGroup.value=mapGroup(x.g);eAddress.value=x.addr||'';eLocation.value=x.loc||'';
+  ePhotoData.value=x.photo||'';const f=document.getElementById('ePhotoFile');if(f)f.value='';
+  const prev=document.getElementById('ePhotoPrev');
+  if(prev){if(x.photo){prev.src=x.photo;prev.style.display='block'}else{prev.removeAttribute('src');prev.style.display='none'}}
+  go('edit');
+}
+function updC(){
+  const p=norm(ePhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');
+  const d=load();if(d.some(x=>x.p===p&&x.id!==eId.value))return alert('Duplicate');
+  const altRaw=norm(eAlt.value);
+  save(d.map(x=>x.id===eId.value?{...x,n:eName.value.trim()||p,p,alt:altRaw||eAlt.value.trim(),email:eEmail.value.trim(),g:mapGroup(eGroup.value),addr:eAddress.value.trim(),loc:eLocation.value.trim(),photo:ePhotoData.value||''}:x));
+  openD(eId.value);
+}
+function delC(id){save(load().filter(x=>x.id!==id));go('list')}
+
+async function copyTextSafe(text){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true}}catch{}
+  const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');document.body.removeChild(ta);return ok;
+}
+function utf8ToBase64(str){const b=new TextEncoder().encode(str);let bin='';for(let i=0;i<b.length;i++)bin+=String.fromCharCode(b[i]);return btoa(bin)}
+
+async function shareC(id){
+  const x=load().find(c=>c.id===id);if(!x)return;
+  const locLink=mapUrl(x.loc);
+  const lines=[`Name: ${x.n||''}`,`Phone: +91${x.p||''}`,x.alt?`Alt. Number: ${x.alt}`:'',x.email?`Email: ${x.email}`:'',`Group: ${mapGroup(x.g)}`,x.addr?`Address: ${x.addr}`:'',locLink?`Location: ${locLink}`:''].filter(Boolean).join('\n');
+  const cap=window.Capacitor,native=!!(cap&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform()),pl=(cap&&cap.Plugins)||{};
+  try{
+    if(native&&pl.Share){await pl.Share.share({title:x.n||'Contact',text:lines,dialogTitle:'Share Contact'});return}
+    if(navigator.share){await navigator.share({title:x.n||'Contact',text:lines});return}
+    const ok=await copyTextSafe(lines);alert(ok?'Contact details copied to clipboard.':'Share not supported');
+  }catch(e){
+    if(String(e&&e.message||'').toLowerCase().includes('cancel'))return;
+    const ok=await copyTextSafe(lines);alert(ok?'Contact details copied to clipboard.':'Share failed');
+  }
+}
+function vcardEsc(v){return String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function buildVcard(c){
+  const n=vcardEsc(c.n||c.p||'Contact'),p=norm(c.p||''),alt=norm(c.alt||'')||String(c.alt||'
