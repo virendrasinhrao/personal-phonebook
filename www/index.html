@@ -3,193 +3,606 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phone Book - Groups & Google Connect</title>
+  <title>Personal PhoneBook</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 14px; background: #f4f6f8; color: #111; }
-    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    input, select, textarea, button { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
-    textarea { grid-column: 1 / -1; min-height: 64px; }
-    button { background: #0f766e; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button.secondary { background: #334155; }
-    button.chip { width: auto; padding: 7px 12px; background: #e2e8f0; color: #0f172a; font-size: 13px; }
-    button.chip.active { background: #0f766e; color: #fff; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .row { display: flex; gap: 10px; align-items: center; }
-    .avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #e2e8f0; }
-    .actions a { display: inline-block; margin-right: 8px; margin-top: 8px; padding: 7px 12px; border-radius: 8px; text-decoration: none; font-size: 13px; background: #e0f2fe; color: #0369a1; font-weight: 600; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #ecfeff; color: #0f766e; font-weight: 600; }
-    .muted { color: #64748b; font-size: 12px; }
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 76px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.danger {
+      background: #dc2626;
+      color: #fff;
+      border-color: #dc2626;
+    }
+    .view {
+      display: none;
+      padding: 14px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .view.active {
+      display: block;
+    }
+    .search-box, .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fff;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .contact-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .contact-name { font-weight: 700; font-size: 16px; }
+    .contact-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 6px;
+    }
+    .detail-box, .google-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .detail-row {
+      margin-bottom: 12px;
+    }
+    .detail-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .detail-value {
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .row-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px;
+      gap: 6px;
+    }
+    .bottom-nav button.active {
+      background: #eff6ff;
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+    .status-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h3 style="margin:0 0 8px;">Phone Book (Google Connect Ready)</h3>
-    <div class="row" style="gap:8px; margin-bottom:8px;">
-      <input id="googleToken" type="password" placeholder="Google OAuth Access Token (optional for live sync)" />
-      <button class="secondary" style="width:auto;" onclick="syncToGoogle()">Sync Google</button>
-      <button class="secondary" style="width:auto;" onclick="exportCsv()">CSV</button>
+  <header>
+    <h1 class="title" id="headerTitle">PhoneBook</h1>
+    <div class="header-actions">
+      <button id="btnGoogleTop" type="button" onclick="showView('google')">Google Connect</button>
+      <button id="btnAddTop" class="primary" type="button" onclick="openAddView()">+ Add</button>
     </div>
-    <div id="syncStatus" class="muted">Local saved mode active.</div>
-  </div>
+  </header>
 
-  <form class="card" id="contactForm">
-    <div class="grid">
-      <input id="firstName" placeholder="First Name *" required />
-      <input id="middleName" placeholder="Middle Name" />
-      <input id="phone" placeholder="Phone No. (10 digits) *" required />
-      <input id="altPhone" placeholder="Alt. Number" />
-      <input id="email" type="email" placeholder="Email" />
-      <select id="groupName">
-        <option value="Family">Family</option>
-        <option value="Friend">Friend</option>
-        <option value="Business">Business</option>
-        <option value="Relative">Relative</option>
-      </select>
-      <select id="locationLabel" style="grid-column: 1 / -1;">
-        <option value="Home">Location Label: Home</option>
-        <option value="Service Area">Location Label: Service Area</option>
-        <option value="Farm / Vetla">Location Label: Farm / Vetla</option>
-        <option value="Dealer">Location Label: Dealer</option>
-        <option value="Office">Location Label: Office</option>
-      </select>
-      <textarea id="address" placeholder="Address"></textarea>
-      <input id="photoInput" type="file" accept="image/*" style="grid-column: 1 / -1;" />
-      <button type="submit" style="grid-column: 1 / -1;">Save Contact</button>
+  <!-- 1. LIST VIEW -->
+  <section id="view-list" class="view active">
+    <input id="searchInput" class="search-box" type="text" placeholder="નામ, નંબર અથવા ગ્રુપ શોધો..." oninput="renderList()" />
+    <div id="contactList"></div>
+  </section>
+
+  <!-- 2. GOOGLE CONNECT VIEW -->
+  <section id="view-google" class="view">
+    <div class="google-box">
+      <h2 style="margin-top:0;">Google Connect</h2>
+      <p class="contact-sub">તમારા contacts નો backup/sync status અહીં અલગ view માં રહેશે.</p>
+      <div class="field">
+        <label for="googleEmail">Google Account Email</label>
+        <input id="googleEmail" type="email" placeholder="example@gmail.com" />
+      </div>
+      <div class="field">
+        <label for="webhookUrl">Apps Script / Sheet Webhook URL (Optional)</label>
+        <input id="webhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="row-btns">
+        <button class="primary" type="button" onclick="saveGoogleConfig()">Save & Connect</button>
+        <button type="button" onclick="exportJson()">Export JSON</button>
+        <button type="button" onclick="showView('list')">Back to List</button>
+      </div>
+      <div id="googleStatus" class="status-msg">Status: Disconnected</div>
     </div>
-  </form>
+  </section>
 
-  <input id="search" placeholder="Search name, phone, group, location..." style="margin-bottom:10px;" oninput="render()" />
+  <!-- 3. ADD VIEW -->
+  <section id="view-add" class="view">
+    <div class="detail-box">
+      <h2 style="margin-top:0;">Add Contact</h2>
+      <form onsubmit="handleAdd(event)">
+        <div class="field">
+          <label for="addName">નામ *</label>
+          <input id="addName" type="text" required />
+        </div>
+        <div class="field">
+          <label for="addPhone">મોબાઈલ નંબર *</label>
+          <input id="addPhone" type="tel" required />
+        </div>
+        <div class="field">
+          <label for="addGroup">ગ્રુપ</label>
+          <select id="addGroup">
+            <option value="Family">Family</option>
+            <option value="Service">Service</option>
+            <option value="Farm">Farm</option>
+            <option value="Dealer">Dealer</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="addNotes">નોંધ</label>
+          <textarea id="addNotes" rows="3"></textarea>
+        </div>
+        <div class="row-btns">
+          <button class="primary" type="submit">Save Contact</button>
+          <button type="button" onclick="showView('list')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
 
-  <div class="chips" id="groupChips">
-    <button type="button" class="chip active" data-group="All" onclick="setGroup('All')">All</button>
-    <button type="button" class="chip" data-group="Family" onclick="setGroup('Family')">Family</button>
-    <button type="button" class="chip" data-group="Friend" onclick="setGroup('Friend')">Friend</button>
-    <button type="button" class="chip" data-group="Business" onclick="setGroup('Business')">Business</button>
-    <button type="button" class="chip" data-group="Relative" onclick="setGroup('Relative')">Relative</button>
-  </div>
+  <!-- 4. DETAIL VIEW -->
+  <section id="view-detail" class="view">
+    <div class="detail-box" id="detailCard"></div>
+  </section>
 
-  <div id="list"></div>
+  <!-- 5. EDIT VIEW -->
+  <section id="view-edit" class="view">
+    <div class="detail-box">
+      <h2 style="margin-top:0;">Edit Contact</h2>
+      <form onsubmit="handleEdit(event)">
+        <input id="editId" type="hidden" />
+        <div class="field">
+          <label for="editName">નામ *</label>
+          <input id="editName" type="text" required />
+        </div>
+        <div class="field">
+          <label for="editPhone">મોબાઈલ નંબર *</label>
+          <input id="editPhone" type="tel" required />
+        </div>
+        <div class="field">
+          <label for="editGroup">ગ્રુપ</label>
+          <select id="editGroup">
+            <option value="Family">Family</option>
+            <option value="Service">Service</option>
+            <option value="Farm">Farm</option>
+            <option value="Dealer">Dealer</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editNotes">નોંધ</label>
+          <textarea id="editNotes" rows="3"></textarea>
+        </div>
+        <div class="row-btns">
+          <button class="primary" type="submit">Update Contact</button>
+          <button type="button" onclick="openDetailView(document.getElementById('editId').value)">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button id="nav-list" class="active" type="button" onclick="showView('list')">List</button>
+    <button id="nav-google" type="button" onclick="showView('google')">Google Connect</button>
+    <button id="nav-add" type="button" onclick="openAddView()">Add</button>
+  </nav>
 
   <script>
-    const KEY = "personal_phonebook_v2";
-    let photoData = "";
-    let activeGroup = "All";
-    let contacts = JSON.parse(localStorage.getItem(KEY) || "[]");
+    const STORAGE_KEY = 'personal_phonebook_contacts_v1';
+    const GOOGLE_KEY = 'personal_phonebook_google_v1';
+    let selectedId = null;
 
-    const normPhone = (v) => (v || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "").slice(-10);
+    function loadContacts() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
 
-    document.getElementById("photoInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const r = new FileReader();
-      r.onload = () => { photoData = r.result; };
-      r.readAsDataURL(file);
-    });
+    function saveContacts(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
 
-    document.getElementById("contactForm").addEventListener("submit", (e) => {
+    function showView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+      if (viewName === 'list') document.getElementById('nav-list').classList.add('active');
+      if (viewName === 'google') document.getElementById('nav-google').classList.add('active');
+      if (viewName === 'add') document.getElementById('nav-add').classList.add('active');
+
+      const titles = {
+        list: 'PhoneBook List',
+        google: 'Google Connect',
+        add: 'Add Contact',
+        detail: 'Contact Detail',
+        edit: 'Edit Contact'
+      };
+      document.getElementById('headerTitle').textContent = titles[viewName] || 'PhoneBook';
+
+      if (viewName === 'list') renderList();
+      if (viewName === 'google') loadGoogleConfig();
+    }
+
+    function openAddView() {
+      document.getElementById('addName').value = '';
+      document.getElementById('addPhone').value = '';
+      document.getElementById('addGroup').value = 'Family';
+      document.getElementById('addNotes').value = '';
+      showView('add');
+    }
+
+    function handleAdd(e) {
       e.preventDefault();
-      const phone = normPhone(document.getElementById("phone").value);
-      if (phone.length !== 10) return alert("10-digit mobile number નાખો");
-
+      const contacts = loadContacts();
       const item = {
-        id: Date.now(),
-        firstName: firstName.value.trim(),
-        middleName: middleName.value.trim(),
-        phone,
-        altPhone: normPhone(altPhone.value),
-        email: email.value.trim(),
-        groupName: groupName.value,
-        locationLabel: locationLabel.value.replace(/^Location Label:\s*/, ""),
-        address: address.value.trim(),
-        photo: photoData
+        id: String(Date.now()),
+        name: document.getElementById('addName').value.trim(),
+        phone: document.getElementById('addPhone').value.trim(),
+        group: document.getElementById('addGroup').value,
+        notes:
+
+cd ~/personal-phonebook
+mkdir -p www
+
+cat << 'EOF' > www/index.html
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal PhoneBook</title>
+  <style>
+    :root { --bg:#f4f6f8; --card:#fff; --text:#111827; --muted:#6b7280; --primary:#1d4ed8; --border:#e5e7eb; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding-bottom:76px; }
+    header { position:sticky; top:0; z-index:10; background:var(--card); border-bottom:1px solid var(--border); padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .title { font-size:17px; font-weight:700; margin:0; }
+    .header-actions { display:flex; gap:8px; }
+    button { border:1px solid var(--border); background:var(--card); color:var(--text); padding:8px 12px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; }
+    button.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+    button.danger { background:#dc2626; color:#fff; border-color:#dc2626; }
+    .view { display:none; padding:14px; max-width:720px; margin:0 auto; }
+    .view.active { display:block; }
+    .search-box, .field input, .field select, .field textarea { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:15px; background:#fff; }
+    .field { margin-bottom:12px; }
+    .field label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; font-weight:600; }
+    .contact-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; display:flex; justify-content:space-between; align-items:center; }
+    .contact-name { font-weight:700; font-size:16px; }
+    .contact-sub { color:var(--muted); font-size:13px; margin-top:2px; }
+    .badge { display:inline-block; background:#eff6ff; color:var(--primary); font-size:12px; padding:2px 8px; border-radius:999px; margin-top:6px; }
+    .detail-box, .google-box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .detail-row { margin-bottom:12px; }
+    .detail-label { font-size:12px; color:var(--muted); }
+    .detail-value { font-size:16px; font-weight:600; }
+    .row-btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(3,1fr); padding:6px; gap:6px; }
+    .bottom-nav button.active { background:#eff6ff; color:var(--primary); border-color:#bfdbfe; }
+    .status-msg { margin-top:10px; font-size:13px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 class="title" id="headerTitle">PhoneBook</h1>
+    <div class="header-actions">
+      <button type="button" onclick="showView('google')">Google Connect</button>
+      <button class="primary" type="button" onclick="openAddView()">+ Add</button>
+    </div>
+  </header>
+
+  <section id="view-list" class="view active">
+    <input id="searchInput" class="search-box" type="text" placeholder="નામ, નંબર અથવા ગ્રુપ શોધો..." oninput="renderList()" />
+    <div id="contactList"></div>
+  </section>
+
+  <section id="view-google" class="view">
+    <div class="google-box">
+      <h2 style="margin-top:0;">Google Connect</h2>
+      <div class="field"><label for="googleEmail">Google Email</label><input id="googleEmail" type="email" /></div>
+      <div class="field"><label for="webhookUrl">Apps Script Webhook URL</label><input id="webhookUrl" type="url" /></div>
+      <div class="row-btns">
+        <button class="primary" type="button" onclick="saveGoogleConfig()">Save & Connect</button>
+        <button type="button" onclick="exportJson()">Export JSON</button>
+        <button type="button" onclick="showView('list')">Back to List</button>
+      </div>
+      <div id="googleStatus" class="status-msg">Status: Disconnected</div>
+    </div>
+  </section>
+
+  <section id="view-add" class="view">
+    <div class="detail-box">
+      <h2 style="margin-top:0;">Add Contact</h2>
+      <form onsubmit="handleAdd(event)">
+        <div class="field"><label for="addName">નામ *</label><input id="addName" type="text" required /></div>
+        <div class="field"><label for="addPhone">મોબાઈલ નંબર *</label><input id="addPhone" type="tel" required /></div>
+        <div class="field">
+          <label for="addGroup">ગ્રુપ</label>
+          <select id="addGroup">
+            <option value="Family">Family</option>
+            <option value="Service">Service</option>
+            <option value="Farm">Farm</option>
+            <option value="Dealer">Dealer</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field"><label for="addNotes">નોંધ</label><textarea id="addNotes" rows="3"></textarea></div>
+        <div class="row-btns">
+          <button class="primary" type="submit">Save Contact</button>
+          <button type="button" onclick="showView('list')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="view-detail" class="view">
+    <div class="detail-box" id="detailCard"></div>
+  </section>
+
+  <section id="view-edit" class="view">
+    <div class="detail-box">
+      <h2 style="margin-top:0;">Edit Contact</h2>
+      <form onsubmit="handleEdit(event)">
+        <input id="editId" type="hidden" />
+        <div class="field"><label for="editName">નામ *</label><input id="editName" type="text" required /></div>
+        <div class="field"><label for="editPhone">મોબાઈલ નંબર *</label><input id="editPhone" type="tel" required /></div>
+        <div class="field">
+          <label for="editGroup">ગ્રુપ</label>
+          <select id="editGroup">
+            <option value="Family">Family</option>
+            <option value="Service">Service</option>
+            <option value="Farm">Farm</option>
+            <option value="Dealer">Dealer</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field"><label for="editNotes">નોંધ</label><textarea id="editNotes" rows="3"></textarea></div>
+        <div class="row-btns">
+          <button class="primary" type="submit">Update Contact</button>
+          <button type="button" onclick="openDetailView(document.getElementById('editId').value)">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button id="nav-list" class="active" type="button" onclick="showView('list')">List</button>
+    <button id="nav-google" type="button" onclick="showView('google')">Google Connect</button>
+    <button id="nav-add" type="button" onclick="openAddView()">Add</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'personal_phonebook_contacts_v1';
+    const GOOGLE_KEY = 'personal_phonebook_google_v1';
+
+    function loadContacts() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } }
+    function saveContacts(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+
+    function showView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+      if (['list','google','add'].includes(viewName)) document.getElementById('nav-' + viewName).classList.add('active');
+      const titles = { list:'PhoneBook List', google:'Google Connect', add:'Add Contact', detail:'Contact Detail', edit:'Edit Contact' };
+      document.getElementById('headerTitle').textContent = titles[viewName] || 'PhoneBook';
+      if (viewName === 'list') renderList();
+      if (viewName === 'google') loadGoogleConfig();
+    }
+
+    function openAddView() {
+      ['addName','addPhone','addNotes'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('addGroup').value = 'Family';
+      showView('add');
+    }
+
+    function handleAdd(e) {
+      e.preventDefault();
+      const contacts = loadContacts();
+      const item = {
+        id: String(Date.now()),
+        name: document.getElementById('addName').value.trim(),
+        phone: document.getElementById('addPhone').value.trim(),
+        group: document.getElementById('addGroup').value,
+        notes: document.getElementById('addNotes').value.trim()
       };
       contacts.unshift(item);
-      localStorage.setItem(KEY, JSON.stringify(contacts));
-      e.target.reset();
-      photoData = "";
-      render();
-    });
-
-    function setGroup(grp) {
-      activeGroup = grp;
-      document.querySelectorAll("#groupChips .chip").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.group === grp);
-      });
-      render();
+      saveContacts(contacts);
+      openDetailView(item.id);
     }
 
-    function render() {
-      const q = (search.value || "").toLowerCase();
-      const filtered = contacts.filter(c => {
-        const matchGroup = activeGroup === "All" || c.groupName === activeGroup;
-        const matchText = `${c.firstName} ${c.middleName} ${c.phone} ${c.altPhone} ${c.groupName} ${c.locationLabel} ${c.address}`
-          .toLowerCase().includes(q);
-        return matchGroup && matchText;
-      });
-
-      list.innerHTML = filtered.map(c => `
-        <div class="card">
-          <div class="row">
-            <img class="avatar" src="${c.photo || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22/>'}" />
-            <div>
-              <strong>${c.firstName} ${c.middleName}</strong>
-              <span class="badge">${c.groupName}</span>
-              <span class="muted">• ${c.locationLabel}</span><br/>
-              <div>📞 ${c.phone}${c.altPhone ? ` / Alt: ${c.altPhone}` : ""}</div>
-              ${c.email ? `<div class="muted">✉️ ${c.email}</div>` : ""}
-              ${c.address ? `<div class="muted">📍 ${c.address}</div>` : ""}
-            </div>
-          </div>
-          <div class="actions">
-            <a href="tel:${c.phone}">Direct Call</a>
-            ${c.altPhone ? `<a href="tel:${c.altPhone}">Alt Call</a>` : ""}
-            <a href="https://wa.me/91${c.phone}" target="_blank">WhatsApp</a>
-            ${c.address ? `<a href="https://maps.google.com/?q=${encodeURIComponent(c.address)}" target="_blank">Map</a>` : ""}
-          </div>
-        </div>
-      `).join("") || `<div class="card muted">આ group માં કોઈ contact નથી.</div>`;
-    }
-
-    function exportCsv() {
-      const rows = [["FirstName","MiddleName","Phone","AltPhone","Email","Group","LocationLabel","Address"]];
-      contacts.forEach(c => rows.push([
-        c.firstName, c.middleName, c.phone, c.altPhone, c.email, c.groupName, c.locationLabel, c.address
-      ]));
-      const csv = rows.map(r => r.map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "phonebook-groups.csv";
-      a.click();
-    }
-
-    async function syncToGoogle() {
-      const token = googleToken.value.trim();
-      if (!token) return alert("Google OAuth Access Token નાખો (અથવા Apps Script sync વાપરો)");
-      syncStatus.textContent = "Syncing...";
-      let ok = 0;
-      for (const c of contacts) {
-        const res = await fetch("https://people.googleapis.com/v1/people:createContact", {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            names: [{ givenName: c.firstName, middleName: c.middleName }],
-            phoneNumbers: [
-              { value: `+91${c.phone}`, type: "mobile" },
-              ...(c.altPhone ? [{ value: `+91${c.altPhone}`, type: "other" }] : [])
-            ],
-            emailAddresses: c.email ? [{ value: c.email }] : [],
-            addresses: c.address ? [{ formattedValue: c.address, type: c.locationLabel }] : [],
-            biographies: [{ value: `Group: ${c.groupName}` }]
-          })
-        });
-        if (res.ok) ok++;
+    function renderList() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const contacts = loadContacts().filter(c =>
+        c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q) || (c.group || '').toLowerCase().includes(q)
+      );
+      const wrap = document.getElementById('contactList');
+      if (!contacts.length) {
+        wrap.innerHTML = '<p class="contact-sub" style="margin-top:16px;">કોઈ contact મળ્યો નથી.</p>';
+        return;
       }
-      syncStatus.textContent = `Synced ${ok}/${contacts.length} contacts to Google Contacts.`;
+      wrap.innerHTML = contacts.map(c => `
+        <div class="contact-card" onclick="openDetailView('${c.id}')">
+          <div>
+            <div class="contact-name">${esc(c.name)}</div>
+            <div class="contact-sub">${esc(c.phone)}</div>
+            <span class="badge">${esc(c.group || 'Other')}</span>
+          </div>
+          <span>›</span>
+        </div>
+      `).join('');
     }
 
-    render();
+    function openDetailView(id) {
+      const c = loadContacts().find(x => x.id === id);
+      if (!c) return showView('list');
+      document.getElementById('detailCard').innerHTML = `
+        <h2 style="margin-top:0;">${esc(c.name)}</h2>
+        <div class="detail-row"><div class="detail-label">મોબાઈલ નંબર</div><div class="detail-value">${esc(c.phone)}</div></div>
+        <div class="detail-row"><div class="detail-label">ગ્રુપ</div><div class="detail-value">${esc(c.group || 'Other')}</div></div>
+        <div class="detail-row"><div class="detail-label">નોંધ</div><div class="detail-value">${esc(c.notes || '-')}</div></div>
+        <div class="row-btns">
+          <a href="tel:${encodeURIComponent(c.phone)}"><button class="primary" type="button">Call</button></a>
+          <button type="button" onclick="openEditView('${c.id}')">Edit</button>
+          <button class="danger" type="button" onclick="deleteContact('${c.id}')">Delete</button>
+          <button type="button" onclick="showView('list')">Back to List</button>
+        </div>
+      `;
+      showView('detail');
+    }
+
+    function openEditView(id) {
+      const c = loadContacts().find(x => x.id === id);
+      if (!c) return showView('list');
+      document.getElementById('editId').value = c.id;
+      document.getElementById('editName').value = c.name;
+      document.getElementById('editPhone').value = c.phone;
+      document.getElementById('editGroup').value = c.group || 'Other';
+      document.getElementById('editNotes').value = c.notes || '';
+      showView('edit');
+    }
+
+    function handleEdit(e) {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const contacts = loadContacts().map(c => c.id === id ? {
+        ...c,
+        name: document.getElementById('editName').value.trim(),
+        phone: document.getElementById('editPhone').value.trim(),
+        group: document.getElementById('editGroup').value,
+        notes: document.getElementById('editNotes').value.trim()
+      } : c);
+      saveContacts(contacts);
+      openDetailView(id);
+    }
+
+    function deleteContact(id) {
+      saveContacts(loadContacts().filter(c => c.id !== id));
+      showView('list');
+    }
+
+    function loadGoogleConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(GOOGLE_KEY) || '{}');
+        document.getElementById('googleEmail').value = cfg.email || '';
+        document.getElementById('webhookUrl').value = cfg.webhook || '';
+        document.getElementById('googleStatus').textContent = cfg.email ? 'Status: Saved (' + cfg.email + ')' : 'Status: Disconnected';
+      } catch {}
+    }
+
+    function saveGoogleConfig() {
+      const email = document.getElementById('googleEmail').value.trim();
+      const webhook = document.getElementById('webhookUrl').value.trim();
+      localStorage.setItem(GOOGLE_KEY, JSON.stringify({ email, webhook }));
+      document.getElementById('googleStatus').textContent = email ? 'Status: Connected (' + email + ')' : 'Status: Saved locally';
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(loadContacts(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'personal-phonebook.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    renderList();
   </script>
 </body>
 </html>
