@@ -16,21 +16,28 @@ button.ghost{background:#0f172a;color:#cbd5e1}
 .view{display:none;padding:12px 14px}.view.active{display:block}
 .search{width:100%;padding:12px 16px;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:999px;margin-bottom:10px;outline:none}
 .item,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:9px}
-.item{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
+.item-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.avatar,.avatar-lg{border-radius:50%;object-fit:cover;background:#16263f;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;color:#6ee7b7;flex-shrink:0}
+.avatar{width:46px;height:46px;font-size:16px}
+.avatar-lg{width:76px;height:76px;font-size:26px;margin-bottom:10px}
 .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
 .field{margin-bottom:10px}.field label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
-.field input,.field select{width:100%;padding:10px 12px;background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:12px}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:12px;font-family:inherit}
+.field textarea{min-height:68px;resize:vertical}
 .fab{position:fixed;right:16px;bottom:76px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04130d;border:none;font-size:28px;font-weight:700;box-shadow:0 10px 24px rgba(16,185,129,.35)}
 nav{position:fixed;bottom:0;left:0;right:0;background:rgba(11,18,32,.95);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;padding:8px;gap:8px}
 nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee7b7;border-color:rgba(16,185,129,.45)}
-.meta{font-size:12px;color:var(--mut);margin:4px 0 0}
+.meta{font-size:12px;color:var(--mut);margin:4px 0 0;word-break:break-word}
 .err-card{border-color:rgba(239,68,68,.45);background:rgba(127,29,29,.22)}
 .err-reason{font-size:12px;color:#fca5a5;margin-top:4px}
+.detail-row{margin:6px 0;font-size:13px}
+.detail-lbl{color:var(--mut);font-size:12px}
 </style></head><body>
 <header><h1 id="title">Contacts</h1><button onclick="go('google')">Google Connect</button></header>
 
 <section id="v-list" class="view active">
-  <input id="q" class="search" placeholder="Search name, phone or group" oninput="render()"/>
+  <input id="q" class="search" placeholder="Search name, phone, alt, email, address or group" oninput="render()"/>
   <div id="list"></div>
   <button class="fab" onclick="openAdd()">+</button>
 </section>
@@ -60,9 +67,14 @@ nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee
 </section>
 
 <section id="v-add" class="view"><div class="card"><h3>Add Contact</h3>
+  <div class="field"><label>Photo</label><input type="file" id="aPhotoFile" accept="image/*" onchange="handlePhoto(this,'aPhotoData','aPhotoPrev')"/><div style="margin-top:8px;display:flex;align-items:center;gap:10px"><img id="aPhotoPrev" class="avatar" style="display:none"/><button type="button" class="ghost" onclick="clearPhoto('aPhotoData','aPhotoFile','aPhotoPrev')">Remove Photo</button></div><input type="hidden" id="aPhotoData"/></div>
   <div class="field"><label>Name</label><input id="aName"/></div>
-  <div class="field"><label>Phone</label><input id="aPhone"/></div>
+  <div class="field"><label>Phone (10-digit)</label><input id="aPhone" inputmode="tel"/></div>
+  <div class="field"><label>Alt. Number</label><input id="aAlt" inputmode="tel" placeholder="Optional"/></div>
+  <div class="field"><label>Email</label><input id="aEmail" type="email" placeholder="Optional"/></div>
   <div class="field"><label>Group</label><select id="aGroup"><option>Family</option><option>Service</option><option>Farm</option><option>Dealer</option><option>Other</option></select></div>
+  <div class="field"><label>Address</label><textarea id="aAddress" placeholder="Street, area, city, pincode"></textarea></div>
+  <div class="field"><label>Location (Lat,Lng / Map link)</label><div style="display:flex;gap:8px"><input id="aLocation" placeholder="23.0225,72.5714"/><button type="button" class="ghost" onclick="captureGps('aLocation')">GPS</button></div></div>
   <button class="primary" onclick="addC()">Save</button><button class="ghost" onclick="go('list')">Cancel</button>
 </div></section>
 
@@ -70,9 +82,14 @@ nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee
 
 <section id="v-edit" class="view"><div class="card"><h3>Edit Contact</h3>
   <input type="hidden" id="eId"/>
+  <div class="field"><label>Photo</label><input type="file" id="ePhotoFile" accept="image/*" onchange="handlePhoto(this,'ePhotoData','ePhotoPrev')"/><div style="margin-top:8px;display:flex;align-items:center;gap:10px"><img id="ePhotoPrev" class="avatar" style="display:none"/><button type="button" class="ghost" onclick="clearPhoto('ePhotoData','ePhotoFile','ePhotoPrev')">Remove Photo</button></div><input type="hidden" id="ePhotoData"/></div>
   <div class="field"><label>Name</label><input id="eName"/></div>
-  <div class="field"><label>Phone</label><input id="ePhone"/></div>
+  <div class="field"><label>Phone (10-digit)</label><input id="ePhone" inputmode="tel"/></div>
+  <div class="field"><label>Alt. Number</label><input id="eAlt" inputmode="tel"/></div>
+  <div class="field"><label>Email</label><input id="eEmail" type="email"/></div>
   <div class="field"><label>Group</label><select id="eGroup"><option>Family</option><option>Service</option><option>Farm</option><option>Dealer</option><option>Other</option></select></div>
+  <div class="field"><label>Address</label><textarea id="eAddress"></textarea></div>
+  <div class="field"><label>Location (Lat,Lng / Map link)</label><div style="display:flex;gap:8px"><input id="eLocation"/><button type="button" class="ghost" onclick="captureGps('eLocation')">GPS</button></div></div>
   <button class="primary" onclick="updC()">Update</button><button class="ghost" onclick="go('list')">Cancel</button>
 </div></section>
 
@@ -88,20 +105,101 @@ const esc=s=>String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const mapGroup=raw=>{const k=String(raw||'').trim().toLowerCase();if(GROUP_ALIASES[k])return GROUP_ALIASES[k];const ex=ALLOWED_GROUPS.find(g=>g.toLowerCase()===k);return ex||'Other'};
 const norm=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
 const load=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch{return[]}};
-const save=d=>localStorage.setItem(K,JSON.stringify(d));
+const save=d=>{try{localStorage.setItem(K,JSON.stringify(d))}catch{alert('Storage full — photo size ઓછી કરો')}}
 const loadFailed=()=>{try{return JSON.parse(localStorage.getItem(FKEY)||'[]')}catch{return[]}};
 const saveFailed=d=>localStorage.setItem(FKEY,JSON.stringify(d));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const formatIstTime=iso=>{if(!iso)return'Never';const d=new Date(iso);if(isNaN(d.getTime()))return'Never';return d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})};
 
+function initials(name){const parts=String(name||'').trim().split(/\s+/).filter(Boolean);return (parts[0]?.[0]||'')+(parts[1]?.[0]||'')||'?'}
+function avatarHtml(c,cls='avatar'){
+  if(c.photo&&/^data:image\//.test(c.photo))return `<img class="${cls}" src="${c.photo}" alt="${esc(c.n)}"/>`;
+  return `<div class="${cls}">${esc(initials(c.n||c.p).toUpperCase())}</div>`;
+}
+function clearPhoto(hid,fid,pid){document.getElementById(hid).value='';const f=document.getElementById(fid);if(f)f.value='';const img=document.getElementById(pid);if(img){img.src='';img.style.display='none'}}
+function handlePhoto(input,hid,pid){
+  const file=input.files&&input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=240,ratio=Math.min(1,max/Math.max(img.width||1,img.height||1));
+      const cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(img.width*ratio));
+      cv.height=Math.max(1,Math.round(img.height*ratio));
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      const dataUrl=cv.toDataURL('image/jpeg',0.72);
+      document.getElementById(hid).value=dataUrl;
+      const prev=document.getElementById(pid);if(prev){prev.src=dataUrl;prev.style.display='block'}
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function captureGps(targetId){
+  if(!navigator.geolocation)return alert('GPS unavailable');
+  navigator.geolocation.getCurrentPosition(
+    pos=>document.getElementById(targetId).value=`${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`,
+    err=>alert('GPS error: '+err.message),
+    {enableHighAccuracy:true,timeout:10000}
+  );
+}
+function mapUrl(loc){
+  const s=String(loc||'').trim();if(!s)return'';
+  if(/^https?:\/\//i.test(s))return s;
+  return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s);
+}
+
 function go(n){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById('v-'+n).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(n==='list'||n==='google')document.getElementById('n-'+n).classList.add('active');title.textContent=n==='google'?'Google Connect':n==='add'?'Add Contact':n==='edit'?'Edit Contact':n==='detail'?'Detail':'Contacts';if(n==='list')render();if(n==='google')loadG()}
-function openAdd(){aName.value='';aPhone.value='';aGroup.value='Family';go('add')}
-function addC(){const p=norm(aPhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');const d=load();if(d.some(x=>x.p===p))return alert('Duplicate');const item={id:Date.now()+'',n:aName.value.trim()||p,p,g:mapGroup(aGroup.value)};d.push(item);save(d);openD(item.id)}
-function render(){const q=(document.getElementById('q').value||'').toLowerCase();const d=load().filter(x=>x.n.toLowerCase().includes(q)||x.p.includes(q)||x.g.toLowerCase().includes(q));list.innerHTML=d.length?d.map(x=>`<div class="item" onclick="openD('${esc(x.id)}')"><div><b>${esc(x.n)}</b><div class="meta">${esc(x.p)}</div></div><span class="badge">${esc(mapGroup(x.g))}</span></div>`).join(''):'<p class="meta">No contacts</p>'}
-function openD(id){const x=load().find(c=>c.id===id);if(!x)return go('list');detail.innerHTML=`<h3>${esc(x.n)}</h3><p class="meta">${esc(x.p)} · <span class="badge">${esc(mapGroup(x.g))}</span></p><div style="margin-top:12px"><a href="tel:${esc(x.p)}"><button class="primary">Call</button></a><a target="_blank" href="https://wa.me/91${esc(x.p)}"><button>WhatsApp</button></a><button onclick="openE('${esc(x.id)}')">Edit</button><button class="danger" onclick="delC('${esc(x.id)}')">Delete</button><button class="ghost" onclick="go('list')">Back</button></div>`;go('detail')}
-function openE(id){const x=load().find(c=>c.id===id);if(!x)return go('list');eId.value=x.id;eName.value=x.n;ePhone.value=x.p;eGroup.value=mapGroup(x.g);go('edit')}
-function updC(){const p=norm(ePhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');const d=load();if(d.some(x=>x.p===p&&x.id!==eId.value))return alert('Duplicate');save(d.map(x=>x.id===eId.value?{...x,n:eName.value.trim()||p,p,g:mapGroup(eGroup.value)}:x));openD(eId.value)}
+function openAdd(){clearPhoto('aPhotoData','aPhotoFile','aPhotoPrev');aName.value='';aPhone.value='';aAlt.value='';aEmail.value='';aGroup.value='Family';aAddress.value='';aLocation.value='';go('add')}
+function addC(){
+  const p=norm(aPhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');
+  const d=load();if(d.some(x=>x.p===p))return alert('Duplicate');
+  const altRaw=norm(aAlt.value);
+  const item={id:Date.now()+'',n:aName.value.trim()||p,p,alt:altRaw||aAlt.value.trim(),email:aEmail.value.trim(),g:mapGroup(aGroup.value),addr:aAddress.value.trim(),loc:aLocation.value.trim(),photo:aPhotoData.value||''};
+  d.push(item);save(d);openD(item.id);
+}
+function render(){
+  const q=(document.getElementById('q').value||'').toLowerCase();
+  const d=load().filter(x=>(x.n||'').toLowerCase().includes(q)||(x.p||'').includes(q)||(x.alt||'').toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(x.addr||'').toLowerCase().includes(q)||(x.g||'').toLowerCase().includes(q));
+  list.innerHTML=d.length?d.map(x=>`<div class="item" onclick="openD('${esc(x.id)}')"><div class="item-left">${avatarHtml(x,'avatar')}<div style="min-width:0"><b>${esc(x.n)}</b><div class="meta">${esc(x.p)}${x.alt?' · Alt: '+esc(x.alt):''}</div></div></div><span class="badge">${esc(mapGroup(x.g))}</span></div>`).join(''):'<p class="meta">No contacts</p>';
+}
+function openD(id){
+  const x=load().find(c=>c.id===id);if(!x)return go('list');
+  const locLink=mapUrl(x.loc);
+  detail.innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px">${avatarHtml(x,'avatar-lg')}<div><h3 style="margin:0">${esc(x.n)}</h3><span class="badge">${esc(mapGroup(x.g))}</span></div></div>
+    <div class="detail-row"><span class="detail-lbl">Phone:</span> <b>${esc(x.p)}</b></div>
+    <div class="detail-row"><span class="detail-lbl">Alt. Number:</span> ${esc(x.alt||'-')}</div>
+    <div class="detail-row"><span class="detail-lbl">Email:</span> ${x.email?`<a href="mailto:${esc(x.email)}" style="color:#6ee7b7">${esc(x.email)}</a>`:'-'}</div>
+    <div class="detail-row"><span class="detail-lbl">Address:</span> ${esc(x.addr||'-')}</div>
+    <div class="detail-row"><span class="detail-lbl">Location:</span> ${locLink?`<a target="_blank" href="${esc(locLink)}" style="color:#6ee7b7">${esc(x.loc)}</a>`:'-'}</div>
+    <div style="margin-top:12px">
+      <a href="tel:${esc(x.p)}"><button class="primary">Call</button></a>
+      ${x.alt?`<a href="tel:${esc(norm(x.alt)||x.alt)}"><button>Call Alt</button></a>`:''}
+      <a target="_blank" href="https://wa.me/91${esc(x.p)}"><button>WhatsApp</button></a>
+      <button onclick="openE('${esc(x.id)}')">Edit</button>
+      <button class="danger" onclick="delC('${esc(x.id)}')">Delete</button>
+      <button class="ghost" onclick="go('list')">Back</button>
+    </div>`;
+  go('detail');
+}
+function openE(id){
+  const x=load().find(c=>c.id===id);if(!x)return go('list');
+  eId.value=x.id;eName.value=x.n||'';ePhone.value=x.p||'';eAlt.value=x.alt||'';eEmail.value=x.email||'';eGroup.value=mapGroup(x.g);eAddress.value=x.addr||'';eLocation.value=x.loc||'';
+  ePhotoData.value=x.photo||'';const f=document.getElementById('ePhotoFile');if(f)f.value='';
+  const prev=document.getElementById('ePhotoPrev');
+  if(x.photo){prev.src=x.photo;prev.style.display='block'}else{prev.src='';prev.style.display='none'}
+  go('edit');
+}
+function updC(){
+  const p=norm(ePhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');
+  const d=load();if(d.some(x=>x.p===p&&x.id!==eId.value))return alert('Duplicate');
+  const altRaw=norm(eAlt.value);
+  save(d.map(x=>x.id===eId.value?{...x,n:eName.value.trim()||p,p,alt:altRaw||eAlt.value.trim(),email:eEmail.value.trim(),g:mapGroup(eGroup.value),addr:eAddress.value.trim(),loc:eLocation.value.trim(),photo:ePhotoData.value||''}:x));
+  openD(eId.value);
+}
 function delC(id){save(load().filter(x=>x.id!==id));go('list')}
 
 function renderLastSync(){lastSync.textContent='Last uploaded: '+formatIstTime(localStorage.getItem(LKEY))}
@@ -110,8 +208,7 @@ function setSyncButtons(r){syncRunning=r;stopBtn.style.display=r?'inline-block':
 function stopSync(){if(syncRunning){syncCancel=true;gMsg.textContent='Stopping after current batch...'}}
 
 function renderFailed(){
-  const list=loadFailed();
-  const show=list.length?'inline-block':'none';
+  const list=loadFailed();const show=list.length?'inline-block':'none';
   ['retryBtn','copyErrorsBtn','copyPhonesBtn','exportFailedCsvBtn','clearFailedBtn'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=show});
   errBox.innerHTML=list.length?list.map((e,i)=>`<div class="item err-card"><div><b>${esc(e.name||e.n||'Unknown')}</b><div class="meta">${esc(e.phone||e.p||'-')} · ${esc(mapGroup(e.group||e.g||'Other'))}</div><div class="err-reason">#${i+1}: ${esc(e.reason||'Failed')}</div></div></div>`).join(''):'';
 }
@@ -136,8 +233,8 @@ async function saveOrShareCsv(filename,csvText){
 async function exportFailedCsv(){
   const list=loadFailed();if(!list.length)return;
   const ts=formatIstTime(new Date().toISOString());
-  const rows=list.map((e,i)=>[i+1,e.name||e.n||'Unknown',norm(e.phone||e.p||'')||(e.phone||e.p||''),mapGroup(e.group||e.g||'Other'),e.reason||'Failed',ts].map(csvCell).join(','));
-  const csv='\uFEFF'+[['index','name','phone','group','reason','exported_at_ist'].map(csvCell).join(','),...rows].join('\r\n');
+  const rows=list.map((e,i)=>[i+1,e.name||e.n||'Unknown',norm(e.phone||e.p||'')||(e.phone||e.p||''),e.alt||'',e.email||'',mapGroup(e.group||e.g||'Other'),e.addr||'',e.loc||'',e.reason||'Failed',ts].map(csvCell).join(','));
+  const csv='\uFEFF'+[['index','name','phone','alt_number','email','group','address','location','reason','exported_at_ist'].map(csvCell).join(','),...rows].join('\r\n');
   try{const mode=await saveOrShareCsv('personal-phonebook-failed-sync.csv',csv);gMsg.textContent=mode==='shared'?`Share sheet opened for ${list.length} items.`:`Exported ${list.length} items.`}
   catch(err){const ok=await copyTextSafe(csv);gMsg.textContent=ok?'CSV copied to clipboard.':'Export failed: '+(err.message||err)}
 }
@@ -152,18 +249,18 @@ async function syncG(subset=null,isRetry=false){
   syncCancel=false;setSyncButtons(true);
   try{
     for(let i=0;i<src.length;i+=BATCH_SIZE){
-      if(syncCancel){stopped=true;src.slice(i).forEach(c=>allFailed.push({id:c.id,n:c.n,p:norm(c.p),g:mapGroup(c.g),reason:'Stopped by user'}));break}
-      const batchNo=Math.floor(i/BATCH_SIZE)+1,chunk=src.slice(i,i+BATCH_SIZE);
+      if(syncCancel){stopped=true;src.slice(i).forEach(c=>allFailed.push({id:c.id,n:c.n,p:norm(c.p),alt:c.alt||'',email:c.email||'',g:mapGroup(c.g),addr:c.addr||'',loc:c.loc||'',reason:'Stopped by user'}));break}
+      const batchNo=Math.floor(i/BATCH_SIZE)+1,chunk=src.slice(i,i+BATCH_SIZE).map(c=>({...c,photo:''}));
       gMsg.textContent=(isRetry?'Retrying ':'Uploading ')+`batch ${batchNo}/${totalBatches} (${chunk.length})...`;
       try{
         const r=await fetch(g.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({email:g.e,contacts:chunk})});
         const data=await r.json();totalSaved+=Number(data.saved||0);
         (Array.isArray(data.errors)?data.errors:[]).forEach((err,k)=>{
           const li=typeof err.index==='number'?err.index:-1;
-          const base=(li>=0&&chunk[li])?chunk[li]:{id:String(Date.now()+i+k),n:err.name||'',p:err.phone||'',g:'Other'};
-          allFailed.push({id:base.id,n:base.n||base.p,p:norm(base.p||err.phone||''),g:mapGroup(base.g),reason:err.reason||'Failed'});
+          const base=(li>=0&&src[i+li])?src[i+li]:{id:String(Date.now()+i+k),n:err.name||'',p:err.phone||'',g:'Other'};
+          allFailed.push({id:base.id,n:base.n||base.p,p:norm(base.p||err.phone||''),alt:base.alt||'',email:base.email||'',g:mapGroup(base.g),addr:base.addr||'',loc:base.loc||'',reason:err.reason||'Failed'});
         });
-      }catch(err){chunk.forEach(c=>allFailed.push({id:c.id,n:c.n,p:norm(c.p),g:mapGroup(c.g),reason:`Batch ${batchNo} error: `+(err.message||err)}))}
+      }catch(err){src.slice(i,i+BATCH_SIZE).forEach(c=>allFailed.push({id:c.id,n:c.n,p:norm(c.p),alt:c.alt||'',email:c.email||'',g:mapGroup(c.g),addr:c.addr||'',loc:c.loc||'',reason:`Batch ${batchNo} error: `+(err.message||err)}))}
       if(i+BATCH_SIZE<src.length&&!syncCancel)await sleep(250);
     }
     const dedup=Array.from(new Map(allFailed.map(x=>[x.p||x.id,x])).values());
@@ -184,8 +281,14 @@ async function pullG(){
     data.contacts.forEach(c=>{
       const p=norm(c.p);if(!/^[6-9]\d{9}$/.test(p))return;
       const n=String(c.n||'').trim()||p,grp=mapGroup(c.g);
-      if(map.has(p)){const ex=map.get(p);if(ex.n!==n||ex.g!==grp){map.set(p,{...ex,n,g:grp});updated++}}
-      else{map.set(p,{id:c.id||String(Date.now()+Math.random()),n,p,g:grp});added++}
+      if(map.has(p)){
+        const ex=map.get(p);
+        const next={...ex,n,g:grp,alt:c.alt||ex.alt||'',email:c.email||ex.email||'',addr:c.addr||ex.addr||'',loc:c.loc||ex.loc||''};
+        if(ex.n!==next.n||ex.g!==next.g||ex.alt!==next.alt||ex.email!==next.email||ex.addr!==next.addr||ex.loc!==next.loc){map.set(p,next);updated++}
+      }else{
+        map.set(p,{id:c.id||String(Date.now()+Math.random()),n,p,alt:c.alt||'',email:c.email||'',g:grp,addr:c.addr||'',loc:c.loc||'',photo:''});
+        added++;
+      }
     });
     save(Array.from(map.values()));render();
     localStorage.setItem(LPKEY,new Date().toISOString());renderLastPull();
