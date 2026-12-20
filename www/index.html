@@ -2,42 +2,194 @@
 <html lang="gu"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Contacts</title>
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:#f6f7f9;color:#111;padding-bottom:74px}
-header{position:sticky;top:0;background:#fff;border-bottom:1px solid #e5e7eb;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
-h1{margin:0;font-size:18px}
-button{border:1px solid #d1d5db;background:#fff;padding:8px 12px;border-radius:999px;font-weight:600}
-button.primary{background:#1a73e8;color:#fff;border-color:#1a73e8}
+:root{--bg:#0b1220;--panel:#121c2e;--panel2:#18253d;--line:#263754;--txt:#e6edf7;--mut:#94a3b8;--acc:#10b981;--acc2:#059669;--warn:#f59e0b;--err:#ef4444}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top,#132a2e 0%,var(--bg) 52%);color:var(--txt);padding-bottom:84px}
+header{position:sticky;top:0;z-index:10;background:rgba(11,18,32,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:18px;letter-spacing:.2px}
+h3{margin:0 0 10px;font-size:16px}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:8px 13px;border-radius:999px;font-weight:600;font-size:13px;margin:0 4px 6px 0;cursor:pointer}
+button.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04130d;border:none}
+button.warn{background:var(--warn);color:#111827;border:none}
+button.danger{background:var(--err);color:#fff;border:none}
+button.ghost{background:#0f172a;color:#cbd5e1}
 .view{display:none;padding:12px 14px}.view.active{display:block}
-.search{width:100%;padding:11px 14px;border:1px solid #d1d5db;border-radius:999px;margin-bottom:10px;box-sizing:border-box}
-.item,.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:12px;margin-bottom:8px}
-.field{margin-bottom:10px}.field label{display:block;font-size:12px;color:#6b7280;margin-bottom:4px}
-.field input,.field select{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:10px;box-sizing:border-box}
-.fab{position:fixed;right:16px;bottom:70px;width:54px;height:54px;border-radius:50%;background:#1a73e8;color:#fff;border:none;font-size:26px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e7eb;display:grid;grid-template-columns:1fr 1fr;padding:8px;gap:8px}
-nav button.active{background:#e8f0fe;color:#1a73e8}
+.search{width:100%;padding:12px 16px;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:999px;margin-bottom:10px;outline:none}
+.item,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:9px}
+.item{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+.field{margin-bottom:10px}.field label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.field input,.field select{width:100%;padding:10px 12px;background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:12px}
+.fab{position:fixed;right:16px;bottom:76px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04130d;border:none;font-size:28px;font-weight:700;box-shadow:0 10px 24px rgba(16,185,129,.35)}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(11,18,32,.95);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;padding:8px;gap:8px}
+nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee7b7;border-color:rgba(16,185,129,.45)}
+.meta{font-size:12px;color:var(--mut);margin:4px 0 0}
+.err-card{border-color:rgba(239,68,68,.45);background:rgba(127,29,29,.22)}
+.err-reason{font-size:12px;color:#fca5a5;margin-top:4px}
 </style></head><body>
 <header><h1 id="title">Contacts</h1><button onclick="go('google')">Google Connect</button></header>
-<section id="v-list" class="view active"><input id="q" class="search" placeholder="Search contacts" oninput="render()"/><div id="list"></div><button class="fab" onclick="openAdd()">+</button></section>
-<section id="v-google" class="view"><div class="card"><h3>Google Connect</h3><div class="field"><label>Email</label><input id="gEmail"/></div><div class="field"><label>Webhook URL</label><input id="gUrl"/></div><button class="primary" onclick="saveG()">Save</button> <button onclick="syncG()">Sync</button> <button onclick="go('list')">Back</button><p id="gMsg"></p></div></section>
-<section id="v-add" class="view"><div class="card"><h3>Add Contact</h3><div class="field"><label>Name</label><input id="aName"/></div><div class="field"><label>Phone</label><input id="aPhone"/></div><div class="field"><label>Group</label><select id="aGroup"><option>Family</option><option>Service</option><option>Farm</option><option>Dealer</option></select></div><button class="primary" onclick="addC()">Save</button> <button onclick="go('list')">Cancel</button></div></section>
+
+<section id="v-list" class="view active">
+  <input id="q" class="search" placeholder="Search name, phone or group" oninput="render()"/>
+  <div id="list"></div>
+  <button class="fab" onclick="openAdd()">+</button>
+</section>
+
+<section id="v-google" class="view">
+  <div class="card">
+    <h3>Google Connect</h3>
+    <div class="field"><label>Email</label><input id="gEmail"/></div>
+    <div class="field"><label>Webhook URL (/exec)</label><input id="gUrl"/></div>
+    <button class="primary" onclick="saveG()">Save</button>
+    <button onclick="syncG()">Push Sync</button>
+    <button id="stopBtn" class="warn" style="display:none" onclick="stopSync()">Stop</button>
+    <button onclick="pullG()">Pull (Overwrite)</button>
+    <button class="ghost" onclick="go('list')">Back</button>
+    <p id="gMsg" class="meta"></p>
+    <p id="lastSync" class="meta">Last synced: Never</p>
+    <p id="lastPull" class="meta">Last pulled: Never</p>
+    <div style="margin-top:10px">
+      <button id="retryBtn" class="danger" style="display:none" onclick="retryFailed()">Retry Failed</button>
+      <button id="copyErrorsBtn" style="display:none" onclick="copyErrors()">Copy Errors</button>
+      <button id="copyPhonesBtn" style="display:none" onclick="copyPhones()">Copy Phones</button>
+      <button id="exportFailedCsvBtn" style="display:none" onclick="exportFailedCsv()">Export CSV</button>
+      <button id="clearFailedBtn" class="ghost" style="display:none" onclick="clearFailed()">Clear Failed</button>
+    </div>
+    <div id="errBox" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<section id="v-add" class="view"><div class="card"><h3>Add Contact</h3>
+  <div class="field"><label>Name</label><input id="aName"/></div>
+  <div class="field"><label>Phone</label><input id="aPhone"/></div>
+  <div class="field"><label>Group</label><select id="aGroup"><option>Family</option><option>Service</option><option>Farm</option><option>Dealer</option><option>Other</option></select></div>
+  <button class="primary" onclick="addC()">Save</button><button class="ghost" onclick="go('list')">Cancel</button>
+</div></section>
+
 <section id="v-detail" class="view"><div class="card" id="detail"></div></section>
-<section id="v-edit" class="view"><div class="card"><h3>Edit Contact</h3><input type="hidden" id="eId"/><div class="field"><label>Name</label><input id="eName"/></div><div class="field"><label>Phone</label><input id="ePhone"/></div><div class="field"><label>Group</label><select id="eGroup"><option>Family</option><option>Service</option><option>Farm</option><option>Dealer</option></select></div><button class="primary" onclick="updC()">Update</button> <button onclick="go('list')">Cancel</button></div></section>
+
+<section id="v-edit" class="view"><div class="card"><h3>Edit Contact</h3>
+  <input type="hidden" id="eId"/>
+  <div class="field"><label>Name</label><input id="eName"/></div>
+  <div class="field"><label>Phone</label><input id="ePhone"/></div>
+  <div class="field"><label>Group</label><select id="eGroup"><option>Family</option><option>Service</option><option>Farm</option><option>Dealer</option><option>Other</option></select></div>
+  <button class="primary" onclick="updC()">Update</button><button class="ghost" onclick="go('list')">Cancel</button>
+</div></section>
+
 <nav><button id="n-list" class="active" onclick="go('list')">Contacts</button><button id="n-google" onclick="go('google')">Google Connect</button></nav>
+
 <script>
-const K='pb_v3',GK='pb_g_v3';
+const K='pb_v3',GK='pb_g_v3',FKEY='pb_failed_v3',LKEY='pb_last_sync_v3',LPKEY='pb_last_pull_v3',BATCH_SIZE=50;
+const ALLOWED_GROUPS=['Family','Service','Farm','Dealer','Other'];
+const GROUP_ALIASES={family:'Family','કુટુંબ':'Family',service:'Service',repair:'Service','સર્વિસ':'Service',farm:'Farm',kheti:'Farm',bhagiya:'Farm','ખેતી':'Farm',dealer:'Dealer',vendor:'Dealer','ડીલર':'Dealer',other:'Other'};
+let syncRunning=false,syncCancel=false;
+
+const esc=s=>String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const mapGroup=raw=>{const k=String(raw||'').trim().toLowerCase();if(GROUP_ALIASES[k])return GROUP_ALIASES[k];const ex=ALLOWED_GROUPS.find(g=>g.toLowerCase()===k);return ex||'Other'};
 const norm=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
-const load=()=>JSON.parse(localStorage.getItem(K)||'[]');
+const load=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch{return[]}};
 const save=d=>localStorage.setItem(K,JSON.stringify(d));
+const loadFailed=()=>{try{return JSON.parse(localStorage.getItem(FKEY)||'[]')}catch{return[]}};
+const saveFailed=d=>localStorage.setItem(FKEY,JSON.stringify(d));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+const formatIstTime=iso=>{if(!iso)return'Never';const d=new Date(iso);if(isNaN(d.getTime()))return'Never';return d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+
 function go(n){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById('v-'+n).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(n==='list'||n==='google')document.getElementById('n-'+n).classList.add('active');title.textContent=n==='google'?'Google Connect':n==='add'?'Add Contact':n==='edit'?'Edit Contact':n==='detail'?'Detail':'Contacts';if(n==='list')render();if(n==='google')loadG()}
-function openAdd(){aName.value='';aPhone.value='';go('add')}
-function addC(){const p=norm(aPhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');const d=load();if(d.some(x=>x.p===p))return alert('Duplicate');const item={id:Date.now()+'',n:aName.value.trim(),p,g:aGroup.value};d.push(item);save(d);openD(item.id)}
-function render(){const q=(document.getElementById('q').value||'').toLowerCase();const d=load().filter(x=>x.n.toLowerCase().includes(q)||x.p.includes(q)||x.g.toLowerCase().includes(q));list.innerHTML=d.length?d.map(x=>`<div class="item" onclick="openD('${x.id}')"><b>${x.n}</b><div>${x.p} · ${x.g}</div></div>`).join(''):'<p>No contacts</p>'}
-function openD(id){const x=load().find(c=>c.id===id);if(!x)return go('list');detail.innerHTML=`<h3>${x.n}</h3><p>${x.p} · ${x.g}</p><a href="tel:${x.p}"><button class="primary">Call</button></a> <a target="_blank" href="https://wa.me/91${x.p}"><button>WhatsApp</button></a> <button onclick="openE('${x.id}')">Edit</button> <button onclick="delC('${x.id}')">Delete</button> <button onclick="go('list')">Back</button>`;go('detail')}
-function openE(id){const x=load().find(c=>c.id===id);if(!x)return go('list');eId.value=x.id;eName.value=x.n;ePhone.value=x.p;eGroup.value=x.g;go('edit')}
-function updC(){const p=norm(ePhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');const d=load();if(d.some(x=>x.p===p&&x.id!==eId.value))return alert('Duplicate');save(d.map(x=>x.id===eId.value?{...x,n:eName.value.trim(),p,g:eGroup.value}:x));openD(eId.value)}
+function openAdd(){aName.value='';aPhone.value='';aGroup.value='Family';go('add')}
+function addC(){const p=norm(aPhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');const d=load();if(d.some(x=>x.p===p))return alert('Duplicate');const item={id:Date.now()+'',n:aName.value.trim()||p,p,g:mapGroup(aGroup.value)};d.push(item);save(d);openD(item.id)}
+function render(){const q=(document.getElementById('q').value||'').toLowerCase();const d=load().filter(x=>x.n.toLowerCase().includes(q)||x.p.includes(q)||x.g.toLowerCase().includes(q));list.innerHTML=d.length?d.map(x=>`<div class="item" onclick="openD('${esc(x.id)}')"><div><b>${esc(x.n)}</b><div class="meta">${esc(x.p)}</div></div><span class="badge">${esc(mapGroup(x.g))}</span></div>`).join(''):'<p class="meta">No contacts</p>'}
+function openD(id){const x=load().find(c=>c.id===id);if(!x)return go('list');detail.innerHTML=`<h3>${esc(x.n)}</h3><p class="meta">${esc(x.p)} · <span class="badge">${esc(mapGroup(x.g))}</span></p><div style="margin-top:12px"><a href="tel:${esc(x.p)}"><button class="primary">Call</button></a><a target="_blank" href="https://wa.me/91${esc(x.p)}"><button>WhatsApp</button></a><button onclick="openE('${esc(x.id)}')">Edit</button><button class="danger" onclick="delC('${esc(x.id)}')">Delete</button><button class="ghost" onclick="go('list')">Back</button></div>`;go('detail')}
+function openE(id){const x=load().find(c=>c.id===id);if(!x)return go('list');eId.value=x.id;eName.value=x.n;ePhone.value=x.p;eGroup.value=mapGroup(x.g);go('edit')}
+function updC(){const p=norm(ePhone.value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');const d=load();if(d.some(x=>x.p===p&&x.id!==eId.value))return alert('Duplicate');save(d.map(x=>x.id===eId.value?{...x,n:eName.value.trim()||p,p,g:mapGroup(eGroup.value)}:x));openD(eId.value)}
 function delC(id){save(load().filter(x=>x.id!==id));go('list')}
-function loadG(){const g=JSON.parse(localStorage.getItem(GK)||'{}');gEmail.value=g.e||'';gUrl.value=g.u||'';gMsg.textContent=g.e?'Saved: '+g.e:'Disconnected'}
+
+function renderLastSync(){lastSync.textContent='Last synced: '+formatIstTime(localStorage.getItem(LKEY))}
+function renderLastPull(){lastPull.textContent='Last pulled: '+formatIstTime(localStorage.getItem(LPKEY))}
+function setSyncButtons(r){syncRunning=r;stopBtn.style.display=r?'inline-block':'none'}
+function stopSync(){if(syncRunning){syncCancel=true;gMsg.textContent='Stopping after current batch...'}}
+
+function renderFailed(){
+  const list=loadFailed();
+  const show=list.length?'inline-block':'none';
+  ['retryBtn','copyErrorsBtn','copyPhonesBtn','exportFailedCsvBtn','clearFailedBtn'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=show});
+  errBox.innerHTML=list.length?list.map((e,i)=>`<div class="item err-card"><div><b>${esc(e.name||e.n||'Unknown')}</b><div class="meta">${esc(e.phone||e.p||'-')} · ${esc(mapGroup(e.group||e.g||'Other'))}</div><div class="err-reason">#${i+1}: ${esc(e.reason||'Failed')}</div></div></div>`).join(''):'';
+}
+function clearFailed(){if(!loadFailed().length)return;saveFailed([]);renderFailed();gMsg.textContent='Failed list cleared.'}
+
+async function copyTextSafe(text){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true}}catch{}
+  const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');document.body.removeChild(ta);return ok;
+}
+async function copyErrors(){const list=loadFailed();if(!list.length)return;const text='Personal PhoneBook Sync Errors ('+formatIstTime(new Date().toISOString())+')\n'+list.map((e,i)=>`${i+1}. ${e.name||e.n||'Unknown'} | ${e.phone||e.p||'-'} | ${e.reason||'Failed'}`).join('\n');gMsg.textContent=(await copyTextSafe(text))?`Copied ${list.length} errors.`:'Clipboard copy failed'}
+async function copyPhones(){const list=loadFailed();if(!list.length)return;const phones=Array.from(new Set(list.map(e=>norm(e.phone||e.p||'')).filter(p=>/^[6-9]\d{9}$/.test(p))));if(!phones.length){gMsg.textContent='No valid 10-digit phones.';return}gMsg.textContent=(await copyTextSafe(phones.join('\n')))?`Copied ${phones.length} phones.`:'Clipboard copy failed'}
+
+function utf8ToBase64(str){const b=new TextEncoder().encode(str);let bin='';for(let i=0;i<b.length;i++)bin+=String.fromCharCode(b[i]);return btoa(bin)}
+async function saveOrShareCsv(filename,csvText){
+  const cap=window.Capacitor,native=!!(cap&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform()),pl=(cap&&cap.Plugins)||{};
+  if(native&&pl.Filesystem&&pl.Share){const f=await pl.Filesystem.writeFile({path:filename,data:utf8ToBase64(csvText),directory:'CACHE'});if(f&&f.uri){await pl.Share.share({title:filename,text:'Personal PhoneBook failed sync CSV',url:f.uri,dialogTitle:'Export Failed CSV'});return'shared'}}
+  const blob=new Blob([csvText],{type:'text/csv;charset=utf-8;'});
+  if(typeof File!=='undefined'&&navigator.share&&navigator.canShare){const file=new File([blob],filename,{type:'text/csv;charset=utf-8;'});if(navigator.canShare({files:[file]})){await navigator.share({title:filename,files:[file]});return'web-share'}}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1000);return'download';
+}
+async function exportFailedCsv(){
+  const list=loadFailed();if(!list.length)return;
+  const ts=formatIstTime(new Date().toISOString());
+  const rows=list.map((e,i)=>[i+1,e.name||e.n||'Unknown',norm(e.phone||e.p||'')||(e.phone||e.p||''),mapGroup(e.group||e.g||'Other'),e.reason||'Failed',ts].map(csvCell).join(','));
+  const csv='\uFEFF'+[['index','name','phone','group','reason','exported_at_ist'].map(csvCell).join(','),...rows].join('\r\n');
+  try{const mode=await saveOrShareCsv('personal-phonebook-failed-sync.csv',csv);gMsg.textContent=mode==='shared'?`Share sheet opened for ${list.length} items.`:`Exported ${list.length} items.`}
+  catch(err){const ok=await copyTextSafe(csv);gMsg.textContent=ok?'CSV copied to clipboard.':'Export failed: '+(err.message||err)}
+}
+
+function loadG(){const g=JSON.parse(localStorage.getItem(GK)||'{}');gEmail.value=g.e||'';gUrl.value=g.u||'';gMsg.textContent=g.e?'Saved: '+g.e:'Disconnected';renderFailed();renderLastSync();renderLastPull()}
 function saveG(){localStorage.setItem(GK,JSON.stringify({e:gEmail.value.trim(),u:gUrl.value.trim()}));gMsg.textContent='Saved'}
-async function syncG(){const g=JSON.parse(localStorage.getItem(GK)||'{}');if(!g.u)return alert('URL save કરો');gMsg.textContent='Syncing...';try{await fetch(g.u,{method:'POST',mode:'no-cors',body:JSON.stringify({email:g.e,contacts:load()})});gMsg.textContent='Synced'}catch{gMsg.textContent='Failed'}}
+
+async function syncG(subset=null,isRetry=false){
+  const g=JSON.parse(localStorage.getItem(GK)||'{}');if(!g.u)return alert('URL save કરો');
+  const src=Array.isArray(subset)?subset:load();if(!src.length){gMsg.textContent='No contacts to sync';return}
+  const totalBatches=Math.ceil(src.length/BATCH_SIZE);let totalSaved=0,stopped=false;const allFailed=[];
+  syncCancel=false;setSyncButtons(true);
+  try{
+    for(let i=0;i<src.length;i+=BATCH_SIZE){
+      if(syncCancel){stopped=true;src.slice(i).forEach(c=>allFailed.push({id:c.id,n:c.n,p:norm(c.p),g:mapGroup(c.g),reason:'Stopped by user'}));break}
+      const batchNo=Math.floor(i/BATCH_SIZE)+1,chunk=src.slice(i,i+BATCH_SIZE);
+      gMsg.textContent=(isRetry?'Retrying ':'Pushing ')+`batch ${batchNo}/${totalBatches} (${chunk.length})...`;
+      try{
+        const r=await fetch(g.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({email:g.e,contacts:chunk})});
+        const data=await r.json();totalSaved+=Number(data.saved||0);
+        (Array.isArray(data.errors)?data.errors:[]).forEach((err,k)=>{
+          const li=typeof err.index==='number'?err.index:-1;
+          const base=(li>=0&&chunk[li])?chunk[li]:{id:String(Date.now()+i+k),n:err.name||'',p:err.phone||'',g:'Other'};
+          allFailed.push({id:base.id,n:base.n||base.p,p:norm(base.p||err.phone||''),g:mapGroup(base.g),reason:err.reason||'Failed'});
+        });
+      }catch(err){chunk.forEach(c=>allFailed.push({id:c.id,n:c.n,p:norm(c.p),g:mapGroup(c.g),reason:`Batch ${batchNo} error: `+(err.message||err)}))}
+      if(i+BATCH_SIZE<src.length&&!syncCancel)await sleep(250);
+    }
+    const dedup=Array.from(new Map(allFailed.map(x=>[x.p||x.id,x])).values());
+    saveFailed(dedup);renderFailed();
+    if(totalSaved>0||!stopped){localStorage.setItem(LKEY,new Date().toISOString());renderLastSync()}
+    gMsg.textContent=(stopped?'Stopped — ':'Done — ')+`Saved: ${totalSaved} | Failed: ${dedup.length}`;
+  }finally{setSyncButtons(false);syncCancel=false}
+}
+async function retryFailed(){const list=loadFailed();if(list.length)await syncG(list,true)}
+
+async function pullG(){
+  const g=JSON.parse(localStorage.getItem(GK)||'{}');if(!g.u)return alert('URL save કરો');
+  gMsg.textContent='Pulling (overwrite existing)...';
+  try{
+    const r=await fetch(g.u);const data=await r.json();
+    if(!data.ok||!Array.isArray(data.contacts))throw new Error(data.error||'Invalid response');
+    const cur=load(),map=new Map(cur.map(x=>[norm(x.p),{...x}]));let updated=0;
+    data.contacts.forEach(c=>{
+      const p=norm(c.p);if(!/^[6-9]\d{9}$/.test(p)||!map.has(p))return;
+      const ex=map.get(p),n=String(c.n||'').trim()||ex.n,grp=mapGroup(c.g);
+      if(ex.n!==n||ex.g!==grp){map.set(p,{...ex,n,g:grp});updated++}
+    });
+    save(Array.from(map.values()));render();
+    localStorage.setItem(LPKEY,new Date().toISOString());renderLastPull();
+    gMsg.textContent=`Updated ${updated} existing contacts`;
+  }catch(e){gMsg.textContent='Pull failed: '+e.message}
+}
 render();
 </script></body></html>
