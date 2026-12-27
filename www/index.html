@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="gu"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Contacts</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{--bg:#0b1220;--panel:#121c2e;--panel2:#18253d;--line:#263754;--txt:#e6edf7;--mut:#94a3b8;--acc:#10b981;--acc2:#059669;--warn:#f59e0b;--err:#ef4444}
 *{box-sizing:border-box}
@@ -25,6 +27,9 @@ button.ghost{background:#0f172a;color:#cbd5e1}
 .field{margin-bottom:10px}.field label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
 .field input,.field select,.field textarea{width:100%;padding:10px 12px;background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:12px;font-family:inherit}
 .field textarea{min-height:68px;resize:vertical}
+.loc-btns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.loc-btns button{font-size:12px;padding:7px 11px;margin:0}
+.loc-msg{font-size:12px;color:#93c5fd;margin-top:4px;min-height:16px}
 .fab{position:fixed;right:16px;bottom:76px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04130d;border:none;font-size:28px;font-weight:700;box-shadow:0 10px 24px rgba(16,185,129,.35)}
 nav{position:fixed;bottom:0;left:0;right:0;background:rgba(11,18,32,.95);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;padding:8px;gap:8px}
 nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee7b7;border-color:rgba(16,185,129,.45)}
@@ -33,6 +38,10 @@ nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee
 .err-reason{font-size:12px;color:#fca5a5;margin-top:4px}
 .detail-row{margin:6px 0;font-size:13px}
 .detail-lbl{color:var(--mut);font-size:12px}
+#mapModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:999;padding:12px;flex-direction:column;gap:8px}
+#mapBox{flex:1;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.map-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#mapCoord{font-size:12px;color:#cbd5e1}
 </style></head><body>
 <header><h1 id="title">Contacts</h1><button id="hdrGoogleBtn" type="button">Google Connect</button></header>
 
@@ -74,7 +83,16 @@ nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee
   <div class="field"><label>Email</label><input id="aEmail" type="email" placeholder="Optional"/></div>
   <div class="field"><label>Group</label><select id="aGroup"><option>Family</option><option>Service</option><option>Farm</option><option>Dealer</option><option>Other</option></select></div>
   <div class="field"><label>Address</label><textarea id="aAddress" placeholder="Street, area, city, pincode"></textarea></div>
-  <div class="field"><label>Location (Lat,Lng / Map link)</label><div style="display:flex;gap:8px"><input id="aLocation" placeholder="23.0225,72.5714"/><button id="aGpsBtn" type="button" class="ghost">GPS</button></div></div>
+  <div class="field">
+    <label>Location (Lat,Lng / Map link)</label>
+    <input id="aLocation" placeholder="23.022500,72.571400"/>
+    <div class="loc-btns">
+      <button id="aFetchAddrBtn" type="button" class="ghost">Address → Fetch</button>
+      <button id="aGpsBtn" type="button" class="ghost">Current GPS</button>
+      <button id="aMapBtn" type="button" class="ghost">Pick on Map</button>
+    </div>
+    <div id="aLocMsg" class="loc-msg"></div>
+  </div>
   <button id="saveAddBtn" class="primary" type="button">Save</button><button id="cancelAddBtn" class="ghost" type="button">Cancel</button>
 </div></section>
 
@@ -89,9 +107,30 @@ nav button{margin:0}nav button.active{background:rgba(16,185,129,.18);color:#6ee
   <div class="field"><label>Email</label><input id="eEmail" type="email"/></div>
   <div class="field"><label>Group</label><select id="eGroup"><option>Family</option><option>Service</option><option>Farm</option><option>Dealer</option><option>Other</option></select></div>
   <div class="field"><label>Address</label><textarea id="eAddress"></textarea></div>
-  <div class="field"><label>Location (Lat,Lng / Map link)</label><div style="display:flex;gap:8px"><input id="eLocation"/><button id="eGpsBtn" type="button" class="ghost">GPS</button></div></div>
+  <div class="field">
+    <label>Location (Lat,Lng / Map link)</label>
+    <input id="eLocation"/>
+    <div class="loc-btns">
+      <button id="eFetchAddrBtn" type="button" class="ghost">Address → Fetch</button>
+      <button id="eGpsBtn" type="button" class="ghost">Current GPS</button>
+      <button id="eMapBtn" type="button" class="ghost">Pick on Map</button>
+    </div>
+    <div id="eLocMsg" class="loc-msg"></div>
+  </div>
   <button id="updEditBtn" class="primary" type="button">Update</button><button id="cancelEditBtn" class="ghost" type="button">Cancel</button>
 </div></section>
+
+<!-- Interactive Map Modal -->
+<div id="mapModal">
+  <div id="mapBox"></div>
+  <div class="map-bar">
+    <div id="mapCoord">Tap map or drag pin</div>
+    <div>
+      <button id="btnMapCancel" class="ghost" type="button">Cancel</button>
+      <button id="btnMapUse" class="primary" type="button">Use Location</button>
+    </div>
+  </div>
+</div>
 
 <nav><button id="n-list" class="active" type="button">Contacts</button><button id="n-google" type="button">Google Connect</button></nav>
 
@@ -100,6 +139,7 @@ const K='pb_v3',GK='pb_g_v3',FKEY='pb_failed_v3',LKEY='pb_last_sync_v3',LPKEY='p
 const ALLOWED_GROUPS=['Family','Service','Farm','Dealer','Other'];
 const GROUP_ALIASES={family:'Family','કુટુંબ':'Family',service:'Service',repair:'Service','સર્વિસ':'Service',farm:'Farm',kheti:'Farm',bhagiya:'Farm','ખેતી':'Farm',dealer:'Dealer',vendor:'Dealer','ડીલર':'Dealer',other:'Other'};
 let syncRunning=false,syncCancel=false;
+let mapInstance=null,markerInstance=null,pickedLatLng={lat:23.0225,lng:72.5714},mapTargetInput='aLocation',mapTargetMsg='aLocMsg';
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -138,14 +178,83 @@ function handlePhoto(input,hid,pid){
   };
   reader.readAsDataURL(file);
 }
-function captureGps(targetId){
-  if(!navigator.geolocation)return alert('GPS unavailable');
-  navigator.geolocation.getCurrentPosition(
-    pos=>$(targetId).value=`${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`,
-    err=>alert('GPS error: '+err.message),
-    {enableHighAccuracy:true,timeout:10000}
-  );
+
+// --- 3-in-1 Location Helpers ---
+function setLocVal(targetId,msgId,lat,lng,label){
+  const la=Number(lat).toFixed(6),lo=Number(lng).toFixed(6);
+  $(targetId).value=`${la},${lo}`;
+  if($(msgId))$(msgId).textContent=`✅ ${label}: ${la}, ${lo}`;
 }
+async function fetchFromAddress(addrId,targetId,msgId){
+  const q=($(addrId).value||'').trim();
+  if(!q){$(msgId).textContent='❌ પહેલાં Address લખો';return}
+  $(msgId).textContent='⏳ Address શોધી રહ્યા છીએ...';
+  try{
+    const url=`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`;
+    const res=await fetch(url,{headers:{Accept:'application/json'}});
+    const data=await res.json();
+    if(!data.length){$(msgId).textContent='❌ Address મળ્યું નથી — Pick on Map વાપરો';return}
+    setLocVal(targetId,msgId,data[0].lat,data[0].lon,'Address Fetch');
+  }catch{$(msgId).textContent='❌ Network error — Pick on Map વાપરો'}
+}
+async function captureGps(targetId,msgId){
+  $(msgId).textContent='⏳ GPS લઈ રહ્યા છીએ...';
+  try{
+    const capGeo=window.Capacitor?.Plugins?.Geolocation;
+    if(capGeo){
+      const perm=await capGeo.checkPermissions();
+      if(perm.location!=='granted'){
+        const req=await capGeo.requestPermissions();
+        if(req.location!=='granted'){$(msgId).textContent='⚠️ Permission denied — Settings માં Location Allow કરો અથવા Map વાપરો';return}
+      }
+      const pos=await capGeo.getCurrentPosition({enableHighAccuracy:true,timeout:12000});
+      setLocVal(targetId,msgId,pos.coords.latitude,pos.coords.longitude,'Current GPS');
+      return;
+    }
+    if(!navigator.geolocation){$(msgId).textContent='❌ GPS unavailable — Map વાપરો';return}
+    navigator.geolocation.getCurrentPosition(
+      pos=>setLocVal(targetId,msgId,pos.coords.latitude,pos.coords.longitude,'Current GPS'),
+      err=>{
+        if(err.code===1)$(msgId).textContent='⚠️ Permission denied — Settings માં Location Allow કરો અથવા Map વાપરો';
+        else $(msgId).textContent='⚠️ GPS timeout — Pick on Map વાપરો';
+      },
+      {enableHighAccuracy:true,timeout:12000}
+    );
+  }catch{$(msgId).textContent='⚠️ GPS error — Pick on Map વાપરો'}
+}
+function openMapPicker(targetId,msgId){
+  mapTargetInput=targetId;mapTargetMsg=msgId;
+  const raw=$(targetId).value||'';
+  const m=raw.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+  pickedLatLng=m?{lat:Number(m[1]),lng:Number(m[2])}:{lat:23.0225,lng:72.5714};
+  $('mapModal').style.display='flex';
+  $('mapCoord').textContent=`${pickedLatLng.lat.toFixed(6)}, ${pickedLatLng.lng.toFixed(6)}`;
+  if(!window.L){
+    $(msgId).textContent='⚠️ Map load નથી થયું (internet તપાસો)';
+    $('mapModal').style.display='none';
+    return;
+  }
+  if(!mapInstance){
+    mapInstance=L.map('mapBox').setView([pickedLatLng.lat,pickedLatLng.lng],15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(mapInstance);
+    markerInstance=L.marker([pickedLatLng.lat,pickedLatLng.lng],{draggable:true}).addTo(mapInstance);
+    mapInstance.on('click',e=>{
+      pickedLatLng={lat:e.latlng.lat,lng:e.latlng.lng};
+      markerInstance.setLatLng(e.latlng);
+      $('mapCoord').textContent=`${pickedLatLng.lat.toFixed(6)}, ${pickedLatLng.lng.toFixed(6)}`;
+    });
+    markerInstance.on('dragend',()=>{
+      const p=markerInstance.getLatLng();
+      pickedLatLng={lat:p.lat,lng:p.lng};
+      $('mapCoord').textContent=`${pickedLatLng.lat.toFixed(6)}, ${pickedLatLng.lng.toFixed(6)}`;
+    });
+  }else{
+    mapInstance.setView([pickedLatLng.lat,pickedLatLng.lng],15);
+    markerInstance.setLatLng([pickedLatLng.lat,pickedLatLng.lng]);
+    setTimeout(()=>mapInstance.invalidateSize(),150);
+  }
+}
+
 function mapUrl(loc){
   const s=String(loc||'').trim();if(!s)return'';
   if(/^https?:\/\//i.test(s))return s;
@@ -161,7 +270,7 @@ function go(n){
   if(n==='list')render();
   if(n==='google')loadG();
 }
-function openAdd(){clearPhoto('aPhotoData','aPhotoFile','aPhotoPrev');$('aName').value='';$('aPhone').value='';$('aAlt').value='';$('aEmail').value='';$('aGroup').value='Family';$('aAddress').value='';$('aLocation').value='';go('add')}
+function openAdd(){clearPhoto('aPhotoData','aPhotoFile','aPhotoPrev');$('aName').value='';$('aPhone').value='';$('aAlt').value='';$('aEmail').value='';$('aGroup').value='Family';$('aAddress').value='';$('aLocation').value='';$('aLocMsg').textContent='';go('add')}
 function addC(){
   const p=norm($('aPhone').value);if(!/^[6-9]\d{9}$/.test(p))return alert('10-digit number');
   const d=load();if(d.some(x=>x.p===p))return alert('Duplicate');
@@ -203,7 +312,7 @@ function openD(id){
 }
 function openE(id){
   const x=load().find(c=>c.id===id);if(!x)return go('list');
-  $('eId').value=x.id;$('eName').value=x.n||'';$('ePhone').value=x.p||'';$('eAlt').value=x.alt||'';$('eEmail').value=x.email||'';$('eGroup').value=mapGroup(x.g);$('eAddress').value=x.addr||'';$('eLocation').value=x.loc||'';
+  $('eId').value=x.id;$('eName').value=x.n||'';$('ePhone').value=x.p||'';$('eAlt').value=x.alt||'';$('eEmail').value=x.email||'';$('eGroup').value=mapGroup(x.g);$('eAddress').value=x.addr||'';$('eLocation').value=x.loc||'';$('eLocMsg').textContent='';
   $('ePhotoData').value=x.photo||'';const f=$('ePhotoFile');if(f)f.value='';
   const prev=$('ePhotoPrev');
   if(prev){if(x.photo){prev.src=x.photo;prev.style.display='block'}else{prev.removeAttribute('src');prev.style.display='none'}}
@@ -365,7 +474,21 @@ $('fabAdd').onclick=openAdd;
 $('list').onclick=e=>{const card=e.target.closest('.item[data-id]');if(card)openD(card.dataset.id)};
 $('saveGBtn').onclick=saveG;$('uploadBtn').onclick=()=>syncG();$('stopBtn').onclick=stopSync;$('downloadBtn').onclick=pullG;$('backFromGBtn').onclick=()=>go('list');
 $('retryBtn').onclick=retryFailed;$('copyErrorsBtn').onclick=copyErrors;$('copyPhonesBtn').onclick=copyPhones;$('exportFailedCsvBtn').onclick=exportFailedCsv;$('clearFailedBtn').onclick=clearFailed;
-$('aPhotoFile').onchange=function(){handlePhoto(this,'aPhotoData','aPhotoPrev')};$('aRemPhotoBtn').onclick=()=>clearPhoto('aPhotoData','aPhotoFile','aPhotoPrev');$('aGpsBtn').onclick=()=>captureGps('aLocation');$('saveAddBtn').onclick=addC;$('cancelAddBtn').onclick=()=>go('list');
-$('ePhotoFile').onchange=function(){handlePhoto(this,'ePhotoData','ePhotoPrev')};$('eRemPhotoBtn').onclick=()=>clearPhoto('ePhotoData','ePhotoFile','ePhotoPrev');$('eGpsBtn').onclick=()=>captureGps('eLocation');$('updEditBtn').onclick=updC;$('cancelEditBtn').onclick=()=>go('list');
+
+$('aPhotoFile').onchange=function(){handlePhoto(this,'aPhotoData','aPhotoPrev')};$('aRemPhotoBtn').onclick=()=>clearPhoto('aPhotoData','aPhotoFile','aPhotoPrev');
+$('aFetchAddrBtn').onclick=()=>fetchFromAddress('aAddress','aLocation','aLocMsg');
+$('aGpsBtn').onclick=()=>captureGps('aLocation','aLocMsg');
+$('aMapBtn').onclick=()=>openMapPicker('aLocation','aLocMsg');
+$('saveAddBtn').onclick=addC;$('cancelAddBtn').onclick=()=>go('list');
+
+$('ePhotoFile').onchange=function(){handlePhoto(this,'ePhotoData','ePhotoPrev')};$('eRemPhotoBtn').onclick=()=>clearPhoto('ePhotoData','ePhotoFile','ePhotoPrev');
+$('eFetchAddrBtn').onclick=()=>fetchFromAddress('eAddress','eLocation','eLocMsg');
+$('eGpsBtn').onclick=()=>captureGps('eLocation','eLocMsg');
+$('eMapBtn').onclick=()=>openMapPicker('eLocation','eLocMsg');
+$('updEditBtn').onclick=updC;$('cancelEditBtn').onclick=()=>go('list');
+
+$('btnMapCancel').onclick=()=>{$('mapModal').style.display='none'};
+$('btnMapUse').onclick=()=>{setLocVal(mapTargetInput,mapTargetMsg,pickedLatLng.lat,pickedLatLng.lng,'Map Pin');$('mapModal').style.display='none'};
+
 render();
 </script></body></html>
