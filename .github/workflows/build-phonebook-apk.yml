@@ -45,6 +45,90 @@ jobs:
           grep -q "ACCESS_FINE_LOCATION" "$MANIFEST" || sed -i 's/<manifest[^>]*>/&\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" \/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" \/>/' "$MANIFEST"
           grep -n "uses-permission" "$MANIFEST"
 
+          
+      - name: Generate PhoneBook App Icon
+        run: |
+          python3 - <<'PY'
+          import os, zlib, struct
+
+          def png(w, h, rgba):
+              def chunk(tag, data):
+                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+              raw = bytearray()
+              stride = w * 4
+              for y in range(h):
+                  raw.append(0)
+                  raw.extend(rgba[y*stride:(y+1)*stride])
+              ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+              return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
+
+          def draw_icon(size):
+              buf = bytearray(size * size * 4)
+              cx, cy = size / 2.0, size / 2.0
+              r_bg = size * 0.47
+              for y in range(size):
+                  for x in range(size):
+                      dx, dy = x - cx, y - cy
+                      # Rounded square mask
+                      pad = size * 0.08
+                      rad = size * 0.22
+                      qx = max(pad + rad - x, 0.0, x - (size - pad - rad))
+                      qy = max(pad + rad - y, 0.0, y - (size - pad - rad))
+                      inside = (qx*qx + qy*qy) <= rad*rad
+                      idx = (y * size + x) * 4
+                      if not inside:
+                          buf[idx:idx+4] = b"\x00\x00\x00\x00"
+                          continue
+                      # Gradient: deep indigo (#0f294a) to teal-blue (#16658a)
+                      t = (x + y) / (2.0 * size)
+                      r = int(15 + t * 12)
+                      g = int(41 + t * 65)
+                      b = int(74 + t * 72)
+
+                      # Book spine/pages on left-right frame
+                      bx0, bx1 = size * 0.23, size * 0.77
+                      by0, by1 = size * 0.21, size * 0.79
+                      on_book = (bx0 <= x <= bx1 and by0 <= y <= by1)
+                      on_spine = (bx0 <= x <= bx0 + size * 0.08 and by0 <= y <= by1)
+
+                      # Stylized phone handset diagonal bar
+                      nx, ny = (x - cx) / size, (y - cy) / size
+                      # Rotate -38 deg
+                      import math
+                      ang = math.radians(-38)
+                      rx = nx * math.cos(ang) - ny * math.sin(ang)
+                      ry = nx * math.sin(ang) + ny * math.cos(ang)
+                      in_handset = (abs(rx) <= 0.085 and abs(ry) <= 0.24)
+                      in_cap_top = (abs(rx) <= 0.135 and -0.25 <= ry <= -0.14)
+                      in_cap_bot = (abs(rx) <= 0.135 and 0.14 <= ry <= 0.25)
+
+                      if in_handset or in_cap_top or in_cap_bot:
+                          r, g, b = 255, 255, 255
+                      elif on_spine:
+                          r, g, b = 56, 189, 248
+                      elif on_book and (x > bx1 - size*0.03 or y < by0 + size*0.03 or y > by1 - size*0.03):
+                          r, g, b = 226, 242, 255
+
+                      buf[idx:idx+4] = bytes((r, g, b, 255))
+              return bytes(buf)
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res_root = "android/app/src/main/res"
+          for folder, sz in sizes.items():
+              d = os.path.join(res_root, folder)
+              os.makedirs(d, exist_ok=True)
+              data = png(sz, sz, draw_icon(sz))
+              for fname in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  with open(os.path.join(d, fname), "wb") as f:
+                      f.write(data)
+          print("Generated PhoneBook mipmap icons successfully.")
+          PY
       - name: Build Debug APK
         run: |
           cd android
