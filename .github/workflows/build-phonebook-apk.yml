@@ -39,6 +39,11 @@ jobs:
           fi
           npx cap copy android
           npx cap sync android
+      - name: Add Location Permissions to AndroidManifest
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          grep -q "ACCESS_FINE_LOCATION" "$MANIFEST" || sed -i 's/<manifest[^>]*>/&\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" \/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" \/>/' "$MANIFEST"
+          grep -n "uses-permission" "$MANIFEST"
 
       - name: Build Debug APK
         run: |
